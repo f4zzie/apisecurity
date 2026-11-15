@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<items burpVersion="2025.1" exportTime="Mon Mar 02 10:00:00 UTC 2026">
+  <item><time>Mon Mar 02 09:59:00 UTC 2026</time><url><![CDATA[https://api.example.com/v1/orders?dry=1]]></url>
+    <host ip="93.184.216.34">api.example.com</host><port>443</port><protocol>https</protocol><method><![CDATA[POST]]></method>
+    <path><![CDATA[/v1/orders?dry=1]]></path><request base64="true"><![CDATA[UE9TVCAvdjEvb3JkZXJzP2RyeT0xIEhUVFAvMS4xDQpIb3N0OiBhcGkuZXhhbXBsZS5jb20NCkNvb2tpZTogc2lkPVNFQ1JFVC1CVVJQLUNPT0tJRQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi94LXd3dy1mb3JtLXVybGVuY29kZWQNClgtU2hvcDogOQ0KDQppdGVtPWJvb2smcXR5PTI=]]></request>
+    <status>201</status><mimetype>JSON</mimetype><comment></comment></item>
+</items>

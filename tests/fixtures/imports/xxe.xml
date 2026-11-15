@@ -1,0 +1,1 @@
+<?xml version="1.0"?><!DOCTYPE items [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><items><item><url>&xxe;</url></item></items>

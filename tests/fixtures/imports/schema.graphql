@@ -1,0 +1,4 @@
+"""Root"""
+type Query { user(id: ID!): User  orders(first: Int, after: String): [Order] }
+type Mutation { deleteUser(id: ID!): Boolean }
+type User { id: ID! name: String }

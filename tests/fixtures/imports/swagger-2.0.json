@@ -1,0 +1,7 @@
+{"swagger":"2.0","info":{"title":"Legacy","version":"1"},"host":"legacy.example.com","basePath":"/api","schemes":["https","http"],
+ "consumes":["application/json"],"produces":["application/json"],
+ "securityDefinitions":{"key":{"type":"apiKey","in":"header","name":"X-API-Key"}},"security":[{"key":[]}],
+ "paths":{"/orders/{id}":{"get":{"parameters":[{"name":"id","in":"path","required":true,"type":"string"},{"name":"fields","in":"query","type":"string"}],
+   "responses":{"200":{"schema":{"$ref":"#/definitions/Order"}}}},
+  "put":{"parameters":[{"name":"id","in":"path","required":true,"type":"string"},{"name":"body","in":"body","schema":{"$ref":"#/definitions/Order"}}],"responses":{"200":{"description":"ok"}}}}},
+ "definitions":{"Order":{"type":"object","required":["item"],"properties":{"item":{"type":"string"},"qty":{"type":"integer"}}}}}

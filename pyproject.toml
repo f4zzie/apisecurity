@@ -1,0 +1,79 @@
+[project]
+name = "apisec"
+version = "0.1.0"
+description = "APIsec - self-hosted API reconnaissance and security testing platform"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "typer>=0.12",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "sqlalchemy>=2.0.30",
+  "alembic>=1.13",
+  "psycopg[binary]>=3.2",
+  "redis>=5.0",
+  "httpx>=0.27",
+  "httpcore>=1.0",
+  "pyyaml>=6.0",
+  "jinja2>=3.1",
+  "cryptography>=43",
+  "jsonschema>=4.23",
+  "minio>=7.2",
+  "fpdf2>=2.8",
+  "pypdf>=5.0",
+  "prometheus-client>=0.20",
+  "idna>=3.7",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.47"]
+vector = ["pgvector>=0.3"]
+
+[project.scripts]
+apisec = "apisec_cli.main:app"
+apisec-api = "apisec_api.main:run"
+apisec-worker = "apisec.engine.worker:main"
+apisec-scheduler = "apisec.engine.scheduler:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-pyyaml", "fakeredis>=2.24"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/apisec", "apps/api/apisec_api", "apps/cli/apisec_cli"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend", "apps/api", "apps/cli"]
+markers = [
+  "postgres: requires APISEC_TEST_DATABASE_URL",
+  "redis: requires APISEC_TEST_REDIS_URL",
+  "s3: requires APISEC_TEST_S3_ENDPOINT",
+]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+src = ["backend", "apps/api", "apps/cli", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["S101", "B008", "S311", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = ["backend", "apps/api", "apps/cli"]
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true

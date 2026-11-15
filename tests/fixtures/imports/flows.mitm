@@ -1,0 +1,1 @@
+354:4:type,4:http;2:id,2:f1;7:request,225:6:method,3:GET,6:scheme,5:https,4:host,15:api.example.com;4:port,3:443#4:path,17:/v1/items?limit=5,7:headers,64:39:13:Authorization,18:Bearer SECRET-MITM,]17:8:X-Client,3:cli,]]7:content,0:,15:timestamp_start,12:1772524800.0^}8:response,75:11:status_code,3:200#7:headers,40:36:12:Content-Type,16:application/json,]]}}13:4:type,3:tcp;}

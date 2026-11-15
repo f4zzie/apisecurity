@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info: {title: Lab API, version: "1.2.0"}
+servers:
+  - url: https://api.example.com/v1
+  - url: https://staging.internal.example.net/v1
+  - url: "{scheme}://eu.example.com"
+    variables: {scheme: {default: https}}
+security: [{bearer: []}]
+paths:
+  /users/{userId}:
+    parameters:
+      - {name: userId, in: path, required: true, schema: {type: integer, format: int64}}
+    get:
+      operationId: getUser
+      parameters:
+        - {name: expand, in: query, schema: {type: string}}
+        - {$ref: '#/components/parameters/Trace'}
+      responses:
+        "200":
+          content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}
+    delete:
+      deprecated: true
+      responses: {"204": {description: gone}}
+  /users:
+    post:
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewUser'}
+      responses:
+        "201": {content: {application/json: {schema: {$ref: '#/components/schemas/User'}}}}
+  /tree:
+    get:
+      responses:
+        "200": {content: {application/json: {schema: {$ref: '#/components/schemas/Node'}}}}
+  /external:
+    get:
+      responses:
+        "200": {content: {application/json: {schema: {$ref: 'https://evil.invalid/schema.json#/X'}}}}
+components:
+  parameters:
+    Trace: {name: X-Trace-Id, in: header, schema: {type: string}}
+  securitySchemes:
+    bearer: {type: http, scheme: bearer}
+  schemas:
+    User:
+      type: object
+      properties: {id: {type: integer}, name: {type: string}, role: {type: string}, manager: {$ref: '#/components/schemas/User'}}
+    NewUser:
+      type: object
+      required: [name]
+      properties: {name: {type: string}, email: {type: string, format: email}}
+    Node:
+      type: object
+      properties: {children: {type: array, items: {$ref: '#/components/schemas/Node'}}}

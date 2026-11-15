@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<issues burpVersion="2025.1"><issue><serialNumber>123</serialNumber><type>2097920</type><name><![CDATA[Cross-origin resource sharing: arbitrary origin trusted]]></name>
+<host ip="1.2.3.4">https://api.example.com</host><path><![CDATA[/v1/users]]></path><severity>High</severity><confidence>Certain</confidence>
+<issueDetail><![CDATA[detail]]></issueDetail></issue></issues>

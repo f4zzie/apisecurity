@@ -1,0 +1,9 @@
+syntax = "proto3";
+package shop.v1;
+import "google/api/annotations.proto";
+// comment
+service Orders {
+  rpc GetOrder (GetOrderRequest) returns (Order) { option (google.api.http) = { get: "/v1/orders/{id}" }; }
+  rpc Watch (stream WatchRequest) returns (stream Order);
+}
+message Order { string id = 1; }

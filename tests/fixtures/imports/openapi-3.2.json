@@ -1,0 +1,2 @@
+{"openapi":"3.2.0","info":{"title":"New","version":"1"},"servers":[{"url":"https://api.example.com"}],
+ "paths":{"/search":{"query":{"responses":{"200":{"description":"ok"}}},"additionalOperations":{"PURGE":{"responses":{"200":{"description":"ok"}}}}}}}

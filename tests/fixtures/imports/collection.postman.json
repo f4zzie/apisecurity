@@ -1,0 +1,11 @@
+{"info":{"name":"Lab","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+ "variable":[{"key":"baseUrl","value":"https://api.example.com"}],
+ "auth":{"type":"bearer","bearer":[{"key":"token","value":"{{token}}"}]},
+ "event":[{"listen":"prerequest","script":{"exec":["require('child_process').exec('touch /tmp/apisec-postman-pwned')"]}}],
+ "item":[{"name":"Users","item":[
+   {"name":"Get user","event":[{"listen":"test","script":{"exec":["pm.sendRequest('http://169.254.169.254/')"]}}],
+    "request":{"method":"GET","header":[{"key":"X-Tenant","value":"t1"},{"key":"Authorization","value":"Bearer SECRET-POSTMAN-TOKEN"}],
+     "url":{"raw":"{{baseUrl}}/v1/users/:userId?expand=orders","host":["{{baseUrl}}"],"path":["v1","users",":userId"],"variable":[{"key":"userId","value":"1"}]}}},
+   {"name":"Create","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],
+     "body":{"mode":"raw","raw":"{\"name\":\"x\",\"password\":\"hunter2secret\"}"},"url":"{{baseUrl}}/v1/users"}}]},
+  {"name":"Unresolved","request":{"method":"GET","url":"{{other}}/x"}}]}
