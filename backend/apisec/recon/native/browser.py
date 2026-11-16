@@ -60,7 +60,8 @@ class PlaywrightAdapter(NativeAdapter):
             from playwright.async_api import async_playwright
         except ImportError as exc:
             raise AdapterUnavailable("playwright is not installed", adapter=self.name) from exc
-        if not ctx.proxy_url:
+        proxy_url = ctx.host_proxy_url or ctx.proxy_url
+        if not proxy_url:
             raise AdapterUnavailable("browser discovery requires the scope proxy", adapter=self.name)
         auth = ctx.auth.get(str(ctx.options.get("auth_context", "")))
         max_pages = int(ctx.options.get("max_pages", 15))
@@ -78,7 +79,7 @@ class PlaywrightAdapter(NativeAdapter):
             ))  # fmt: skip
 
         async with async_playwright() as pw:
-            launch: dict = {"headless": True, "proxy": {"server": ctx.proxy_url, "bypass": "<-loopback>"},
+            launch: dict = {"headless": True, "proxy": {"server": proxy_url, "bypass": "<-loopback>"},
                             "args": ["--disable-background-networking", "--disable-sync", "--no-first-run",
                                      "--disable-component-update", "--disable-extensions"]}  # fmt: skip
             exe = self._system_browser()
@@ -95,7 +96,7 @@ class PlaywrightAdapter(NativeAdapter):
                 )  # fmt: skip
                 context.set_default_timeout(ctx.limits.total_timeout * 1000)
                 context.on("request", on_request)
-                todo, seen = list(ctx.targets), set()
+                todo, seen = list(ctx.targets), set[str]()
                 while todo and len(seen) < max_pages:
                     ctx.cancel.raise_if_cancelled()
                     url = todo.pop(0)

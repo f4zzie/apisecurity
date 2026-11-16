@@ -1,0 +1,114 @@
+{
+  "$id": "https://apisec.local/contracts/testing/1.0/test-case.schema.json",
+  "additionalProperties": false,
+  "description": "Declarative description of a test case. Applicability/execution logic is not part of it.",
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "cwe": {
+      "default": "",
+      "title": "Cwe",
+      "type": "string"
+    },
+    "evidence_schema": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Evidence Schema",
+      "type": "object"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_.-]{2,99}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "owasp_api": {
+      "pattern": "^API([1-9]|10):2023$",
+      "title": "Owasp Api",
+      "type": "string"
+    },
+    "prerequisites": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Prerequisites",
+      "type": "array"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "References",
+      "type": "array"
+    },
+    "remediation": {
+      "default": "",
+      "title": "Remediation",
+      "type": "string"
+    },
+    "required_auth_contexts": {
+      "default": 0,
+      "maximum": 10,
+      "minimum": 0,
+      "title": "Required Auth Contexts",
+      "type": "integer"
+    },
+    "requires_object_fixture": {
+      "default": false,
+      "title": "Requires Object Fixture",
+      "type": "boolean"
+    },
+    "risk_level": {
+      "enum": [
+        "passive",
+        "safe",
+        "intrusive",
+        "state_changing",
+        "destructive"
+      ],
+      "title": "Risk Level",
+      "type": "string"
+    },
+    "severity_default": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "informational"
+      ],
+      "title": "Severity Default",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 300,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "category",
+    "owasp_api",
+    "severity_default",
+    "risk_level"
+  ],
+  "title": "TestCaseSpec",
+  "type": "object"
+}

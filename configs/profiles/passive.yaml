@@ -1,0 +1,24 @@
+# Generated from apisec.config.profiles by scripts/generate_docs.py. Do not edit.
+name: passive
+description: Historical and operator-supplied sources only. Sends nothing to the target.
+stages:
+- scope_validation
+- passive_discovery
+- spec_import
+- proxy_import
+- normalization
+- coverage
+- reporting
+adapters:
+- crtsh
+- dns
+- gau
+- waybackurls
+- subfinder
+- paramspider
+limits:
+  total_requests: 0
+test_risk_levels: []
+requires_auth_contexts: false
+uses_auth_contexts: false
+contacts_target: false

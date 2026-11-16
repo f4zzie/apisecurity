@@ -1,0 +1,103 @@
+{
+  "$id": "https://apisec.local/contracts/testing/1.0/test-execution.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "auth_contexts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Auth Contexts",
+      "type": "array"
+    },
+    "contract_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "duration_ms": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "endpoint_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Endpoint Id"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "executed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Executed At"
+    },
+    "outcome": {
+      "enum": [
+        "not_applicable",
+        "skipped",
+        "inconclusive",
+        "candidate",
+        "confirmed",
+        "passed",
+        "error"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "requests_used": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Requests Used",
+      "type": "integer"
+    },
+    "scan_id": {
+      "title": "Scan Id",
+      "type": "string"
+    },
+    "test_case_id": {
+      "title": "Test Case Id",
+      "type": "string"
+    },
+    "test_version": {
+      "title": "Test Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scan_id",
+    "test_case_id",
+    "test_version",
+    "outcome"
+  ],
+  "title": "TestExecutionRecord",
+  "type": "object"
+}

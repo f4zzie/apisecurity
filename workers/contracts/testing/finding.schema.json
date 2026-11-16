@@ -1,0 +1,181 @@
+{
+  "$id": "https://apisec.local/contracts/testing/1.0/finding.schema.json",
+  "additionalProperties": false,
+  "description": "A security finding. Reconnaissance observations are *not* findings and never use this shape.",
+  "properties": {
+    "ai_suggested": {
+      "default": false,
+      "title": "Ai Suggested",
+      "type": "boolean"
+    },
+    "confidence": {
+      "enum": [
+        "confirmed",
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "cwe": {
+      "default": "",
+      "title": "Cwe",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "fingerprint": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fingerprint",
+      "type": "string"
+    },
+    "first_seen": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "First Seen"
+    },
+    "identity_context": {
+      "default": "",
+      "title": "Identity Context",
+      "type": "string"
+    },
+    "impact": {
+      "default": "",
+      "title": "Impact",
+      "type": "string"
+    },
+    "last_seen": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Seen"
+    },
+    "method": {
+      "default": "",
+      "title": "Method",
+      "type": "string"
+    },
+    "owasp_api": {
+      "default": "",
+      "title": "Owasp Api",
+      "type": "string"
+    },
+    "parameter": {
+      "default": "",
+      "title": "Parameter",
+      "type": "string"
+    },
+    "references": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "References",
+      "type": "array"
+    },
+    "remediation": {
+      "default": "",
+      "title": "Remediation",
+      "type": "string"
+    },
+    "reproduction": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Reproduction",
+      "type": "array"
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "informational"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "source": {
+      "default": "native",
+      "title": "Source",
+      "type": "string"
+    },
+    "status": {
+      "default": "open",
+      "enum": [
+        "open",
+        "triaged",
+        "accepted",
+        "false_positive",
+        "fixed",
+        "regressed",
+        "suppressed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "test_case_id": {
+      "title": "Test Case Id",
+      "type": "string"
+    },
+    "test_version": {
+      "title": "Test Version",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 500,
+      "title": "Title",
+      "type": "string"
+    },
+    "url": {
+      "default": "",
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fingerprint",
+    "test_case_id",
+    "test_version",
+    "title",
+    "severity",
+    "confidence"
+  ],
+  "title": "FindingRecord",
+  "type": "object"
+}

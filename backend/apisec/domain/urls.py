@@ -65,7 +65,11 @@ def normalize_host(host: str) -> str:
         host = host[1:-1]
     try:
         ip = ipaddress.ip_address(host)
+        if getattr(ip, "scope_id", None):
+            raise UrlError("IPv6 zone identifiers are not allowed")
         return str(ip.ipv4_mapped) if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped else str(ip)
+    except UrlError:
+        raise
     except ValueError:
         pass
     if "%" in host or _CTL.search(host) or any(c in host for c in "/\\@#?"):

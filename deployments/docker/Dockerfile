@@ -1,0 +1,42 @@
+# syntax=docker/dockerfile:1
+# APIsec application image: API, worker and scheduler run from the same image with different commands.
+
+FROM golang:1.26-alpine AS goworker
+WORKDIR /src
+COPY workers/go/go.mod workers/go/go.sum ./
+RUN go mod download
+COPY workers/go/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/apisec-goworker ./cmd/apisec-goworker
+
+FROM node:24-alpine AS dashboard
+WORKDIR /src
+COPY dashboard/package.json dashboard/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY dashboard/ ./
+RUN npm run build
+
+FROM python:3.13-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv PATH=/opt/venv/bin:$PATH
+COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /usr/local/bin/uv
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --extra ai --no-install-project
+COPY backend/ backend/
+COPY apps/ apps/
+COPY migrations/ migrations/
+COPY configs/ configs/
+COPY alembic.ini ./
+RUN uv sync --frozen --no-dev --extra ai
+COPY --from=goworker /out/apisec-goworker /usr/local/bin/apisec-goworker
+COPY --from=dashboard /src/dist /app/dashboard/dist
+# Unprivileged user; everything the process writes goes to /data (a volume) or /tmp (tmpfs).
+RUN useradd --system --uid 10001 --home-dir /data --shell /usr/sbin/nologin apisec \
+    && mkdir -p /data && chown apisec:apisec /data
+USER 10001
+ENV APISEC_ENV=production APISEC_DATA_DIR=/data APISEC_GO_WORKER_PATH=/usr/local/bin/apisec-goworker \
+    APISEC_DASHBOARD_DIR=/app/dashboard/dist APISEC_API_HOST=0.0.0.0 APISEC_TOOL_LOCAL_DIR=
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"]
+CMD ["apisec-api"]

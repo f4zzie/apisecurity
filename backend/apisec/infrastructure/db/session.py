@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
@@ -58,6 +59,16 @@ def create_all() -> None:
     import apisec.infrastructure.db.models  # noqa: F401
 
     Base.metadata.create_all(get_engine())
+
+
+def must_get[T](s: Session, model: type[T], ident: Any) -> T:
+    """`Session.get` for a row that has to exist (a scan the worker was handed, a scan's project)."""
+    row = s.get(model, ident) if ident is not None else None
+    if row is None:
+        from apisec.domain.errors import NotFound
+
+        raise NotFound(f"{model.__name__} not found")
+    return row
 
 
 @contextmanager

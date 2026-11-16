@@ -1,0 +1,18 @@
+[
+ {"ghsa_id":"GHSA-aaaa-bbbb-cccc","cve_id":"CVE-2026-11111","html_url":"https://github.com/advisories/GHSA-aaaa-bbbb-cccc",
+  "summary":"Example API server allows reading other users' orders (IDOR)","description":"The orders endpoint does not check ownership.\n\n## PoC\n```\ncurl -H 'Authorization: Bearer ATTACKER' https://victim/api/orders/1; rm -rf /tmp/x\n```",
+  "severity":"high","cwes":[{"cwe_id":"CWE-639","name":"Authorization Bypass Through User-Controlled Key"}],
+  "vulnerabilities":[{"package":{"ecosystem":"npm","name":"example-api"},"vulnerable_version_range":"< 2.4.1","first_patched_version":"2.4.1"}],
+  "references":["https://example.org/advisory/1","https://nvd.nist.gov/vuln/detail/CVE-2026-11111"],
+  "published_at":"2026-10-01T12:00:00Z","updated_at":"2026-10-02T12:00:00Z"},
+ {"ghsa_id":"GHSA-dddd-eeee-ffff","cve_id":null,"html_url":"https://github.com/advisories/GHSA-dddd-eeee-ffff",
+  "summary":"Webhook fetcher is vulnerable to server-side request forgery","description":"SSRF via the callback URL parameter of the REST API.",
+  "severity":"critical","cwes":[{"cwe_id":"CWE-918","name":"SSRF"}],
+  "vulnerabilities":[{"package":{"ecosystem":"pip","name":"hooklib"},"vulnerable_version_range":">= 1.0, < 1.9","first_patched_version":{"identifier":"1.9.0"}}],
+  "references":[],"published_at":"2026-09-15T08:00:00Z","updated_at":"2026-09-15T08:00:00Z"},
+ {"ghsa_id":"GHSA-gggg-hhhh-jjjj","cve_id":"CVE-2026-33333","html_url":"https://github.com/advisories/GHSA-gggg-hhhh-jjjj",
+  "summary":"Image parser heap overflow","description":"Memory corruption in a desktop image library.",
+  "severity":"medium","cwes":[{"cwe_id":"CWE-122","name":"Heap overflow"}],"vulnerabilities":[],"references":[],
+  "published_at":"2026-08-01T08:00:00Z","updated_at":"2026-08-01T08:00:00Z"},
+ {"not":"an advisory"}
+]

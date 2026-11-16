@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET  # noqa: S405 - hardened below: DTDs/entities
 from typing import Any
 from urllib.parse import parse_qsl
 
+from apisec.domain.coerce import as_dict
 from apisec.domain.enums import Classification, ParamLocation
 from apisec.domain.errors import UnsafeDocument
 from apisec.domain.events import DiscoveryEvent, ParameterSpec, classify_value
@@ -68,7 +69,7 @@ def _event(
 
 def import_har(data: bytes, name: str = "har") -> ImportResult:
     doc = load_json(data)
-    entries = ((doc.get("log") or {}).get("entries") if isinstance(doc, dict) else None)
+    entries = (doc.get("log") or {}).get("entries") if isinstance(doc, dict) else None
     if not isinstance(entries, list):
         raise UnsafeDocument("not a HAR file (missing log.entries)")
     result = ImportResult(kind="har")
@@ -77,9 +78,9 @@ def import_har(data: bytes, name: str = "har") -> ImportResult:
         req = e.get("request") if isinstance(e, dict) else None
         if not isinstance(req, dict) or not isinstance(req.get("url"), str):
             continue
-        resp = e.get("response") if isinstance(e.get("response"), dict) else {}
+        resp = as_dict(e.get("response"))
         headers = [(str(h.get("name", "")), str(h.get("value", ""))) for h in req.get("headers") or [] if isinstance(h, dict)]
-        post = req.get("postData") if isinstance(req.get("postData"), dict) else {}
+        post = as_dict(req.get("postData"))
         if post.get("mimeType") and not any(k.lower() == "content-type" for k, _ in headers):
             headers.append(("Content-Type", str(post["mimeType"])))
         status = resp.get("status")
@@ -179,7 +180,7 @@ def import_caido(data: bytes, name: str = "caido") -> ImportResult:
     for row in rows[:MAX_ENTRIES]:
         if not isinstance(row, dict):
             continue
-        req = row.get("request") if isinstance(row.get("request"), dict) else row
+        req = as_dict(row.get("request")) or row
         host, path = req.get("host"), req.get("path") or "/"
         if not isinstance(host, str):
             continue
@@ -192,7 +193,7 @@ def import_caido(data: bytes, name: str = "caido") -> ImportResult:
         url = f"{scheme}://{netloc}{path}" + (f"?{query}" if query else "")
         raw = _b64(req.get("raw"), True) if isinstance(req.get("raw"), str) else b""
         headers, body = _parse_raw_request(raw) if raw else ([], b"")
-        resp = row.get("response") if isinstance(row.get("response"), dict) else {}
+        resp = as_dict(row.get("response"))
         status = resp.get("status_code", resp.get("statusCode"))
         ev = _event(name, str(req.get("method") or "GET"), url, headers, body,
                     status if isinstance(status, int) else None, "",

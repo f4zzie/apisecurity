@@ -1,0 +1,18 @@
+# Generated from apisec.config.profiles by scripts/generate_docs.py. Do not edit.
+name: custom
+description: Operator-selected stages and adapters. Nothing runs unless it is named
+  in the configuration.
+stages:
+- scope_validation
+- spec_import
+- proxy_import
+- normalization
+- coverage
+- reporting
+adapters: []
+limits:
+  total_requests: 2000
+test_risk_levels: []
+requires_auth_contexts: false
+uses_auth_contexts: false
+contacts_target: true

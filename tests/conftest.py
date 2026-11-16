@@ -78,3 +78,41 @@ def lab_policy(lab):
         rules=(make_rule("include", "cidr", "127.0.0.1/32", ports=[lab.port], id="lab"),),
         allow_private_cidrs=("127.0.0.1/32",),
     )
+
+
+@pytest.fixture
+def db(tmp_path, monkeypatch):
+    """A fresh SQLite database, filesystem object store and in-memory queue per test."""
+    from cryptography.fernet import Fernet
+
+    from apisec.config import settings as settings_mod
+    from apisec.infrastructure import object_store, queue
+    from apisec.infrastructure.db import session as db_session
+
+    monkeypatch.setenv("APISEC_DATABASE_URL", f"sqlite:///{tmp_path}/apisec.db")
+    monkeypatch.setenv("APISEC_DATA_DIR", str(tmp_path / "var"))
+    monkeypatch.setenv("APISEC_SECRET_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("APISEC_REDIS_URL", "")
+    monkeypatch.setenv("APISEC_OBJECT_STORE", "fs")
+    monkeypatch.setenv("APISEC_TOOL_LOCAL_DIR", "")  # hermetic: do not pick up locally installed optional tools
+    settings_mod.reset_settings_cache()
+    db_session.configure()
+    db_session.create_all()
+    object_store.set_store(None)
+    queue.set_queue(queue.MemoryQueue())
+    yield db_session
+    db_session.get_engine().dispose()
+    object_store.set_store(None)
+    queue.set_queue(None)
+    settings_mod.reset_settings_cache()
+
+
+@pytest.fixture
+def project(db):
+    from apisec.infrastructure.db import models as m
+
+    with db.session_scope() as s:
+        p = m.Project(name="Lab", slug="lab", authorization_acknowledged=True)
+        s.add(p)
+        s.flush()
+        return p.id

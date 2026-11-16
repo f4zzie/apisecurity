@@ -1,0 +1,45 @@
+# Generated from apisec.config.profiles by scripts/generate_docs.py. Do not edit.
+name: authenticated
+description: Crawling, browser discovery and validation as explicitly configured synthetic
+  identities.
+stages:
+- scope_validation
+- passive_discovery
+- spec_import
+- proxy_import
+- active_discovery
+- browser_discovery
+- js_analysis
+- normalization
+- validation
+- test_planning
+- security_testing
+- triage
+- coverage
+- reporting
+adapters:
+- crtsh
+- dns
+- gau
+- waybackurls
+- subfinder
+- paramspider
+- apisec-crawler
+- go-crawler
+- go-probe
+- katana
+- hakrawler
+- gospider
+- httpx
+- playwright
+- apisec-js
+limits:
+  total_requests: 6000
+  crawl_depth: 3
+  allow_post_reads: true
+test_risk_levels:
+- passive
+- safe
+requires_auth_contexts: true
+uses_auth_contexts: true
+contacts_target: true

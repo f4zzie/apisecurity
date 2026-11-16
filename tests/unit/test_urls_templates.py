@@ -34,8 +34,20 @@ def test_query_preserved_in_order_and_fragment_dropped():
     assert "#" not in n.canonical_with_query
 
 
-@pytest.mark.parametrize("bad", ["javascript:alert(1)", "//x", "http://", "http://a b/", "http://x:99999/",
-                                  "http://ex%00ample.com/", "http://a\\b/", "http://a/\nb", "x" * 9000])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "javascript:alert(1)",
+        "//x",
+        "http://",
+        "http://a b/",
+        "http://x:99999/",
+        "http://ex%00ample.com/",
+        "http://a\\b/",
+        "http://a/\nb",
+        "x" * 9000,
+    ],
+)
 def test_rejects(bad):
     with pytest.raises(UrlError):
         normalize_url(bad)
@@ -67,7 +79,7 @@ def test_uuid_and_versions():
 
 def test_spec_templates_take_priority_and_multiple_ids():
     r = infer_templates(["/pets/7", "/a/1/b/2", "/a/3/b/4"], known_templates=["/pets/{petId}", "/pets/mine"])
-    assert r["/pets/7"] .template == "/pets/{petId}" and r["/pets/7"].evidence == "spec"
+    assert r["/pets/7"].template == "/pets/{petId}" and r["/pets/7"].evidence == "spec"
     assert r["/a/1/b/2"].template == "/a/{id}/b/{id2}"
     assert match_template("/pets/mine", ["/pets/{petId}", "/pets/mine"]) == "/pets/mine"
 

@@ -87,6 +87,8 @@ def _services(text: str) -> list[tuple[str, str]]:
             i += 1
         out.append((m.group(1), text[m.end() : i - 1]))
     return out
+
+
 _PROTO_RPC = re.compile(r"\brpc\s+(\w+)\s*\(\s*(stream\s+)?([\w.]+)\s*\)\s*returns\s*\(\s*(stream\s+)?([\w.]+)\s*\)")
 _PROTO_HTTP = re.compile(r"\b(get|post|put|patch|delete)\s*:\s*\"([^\"]+)\"")
 

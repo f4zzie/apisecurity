@@ -73,12 +73,29 @@ def test_coverage_does_not_inflate():
         ExecutionFacts("2", "t1", "API8:2023", O.SKIPPED),
         ExecutionFacts("1", "t3", "API8:2023", O.CANDIDATE, "user_a"),
     ]
-    c = compute_coverage(CoverageInput(1, eps, ex, {"katana": "completed", "gau": "unavailable", "ffuf": "failed"},
-                                       ["user_a", "user_b"], 40, 100))
+    c = compute_coverage(
+        CoverageInput(1, eps, ex, {"katana": "completed", "gau": "unavailable", "ffuf": "failed"}, ["user_a", "user_b"], 40, 100)
+    )
     assert c["endpoints_validated"] == 1 and c["endpoints_tested"] == 1
     assert c["unique_endpoints_per_source"] == {"ffuf": 1, "gau": 1}
     assert c["tests"]["applicable"] == 2 and c["tests"]["skipped"] == 1 and c["tests"]["not_applicable"] == 1
     assert c["findings"] == {"confirmed": 0, "candidates": 1}
     assert c["auth_contexts"]["exercised"] == ["user_a"]
     assert c["adapters_unavailable"] == ["gau"] and "ffuf" in c["adapter_failures"]
-    assert any("never validated" in l for l in c["limitations"])
+    assert any("never validated" in line for line in c["limitations"])
+
+
+def test_redaction_is_linear_on_long_unbroken_input():
+    """Target-controlled bodies must not stall a worker: 64 KB used to take minutes."""
+    import time
+
+    from apisec.domain.redaction import REDACTED, Redactor
+
+    r = Redactor()
+    start = time.monotonic()
+    for body in ("a" * 65536, "token" * 13000, "password_" * 7000, "-" * 65536, "A1b2" * 16000):
+        r.text(body)
+    assert time.monotonic() - start < 5
+    assert r.text("my_api_key_v2 = abcd1234efgh") == f"my_api_key_v2 = {REDACTED}"
+    assert r.text('{"user_password": "hunter2hunter2"}') == f'{{"user_password": "{REDACTED}"}}'
+    assert r.text("x-access-key: AAAA1111BBBB") == f"x-access-key: {REDACTED}"

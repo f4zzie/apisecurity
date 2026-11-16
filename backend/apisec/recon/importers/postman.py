@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import parse_qsl
 
+from apisec.domain.coerce import as_dict
 from apisec.domain.enums import Classification, ParamLocation
 from apisec.domain.errors import UnsafeDocument
 from apisec.domain.events import DiscoveryEvent, ParameterSpec
@@ -31,9 +32,10 @@ def _url(u: Any, variables: dict[str, str]) -> tuple[str | None, list[str], str 
     if isinstance(u, str):
         raw, path_vars = u, []
     elif isinstance(u, dict):
-        raw = u.get("raw") if isinstance(u.get("raw"), str) else None
+        raw_value = u.get("raw")
+        raw = raw_value if isinstance(raw_value, str) else ""
         path_vars = [str(v.get("key")) for v in u.get("variable") or [] if isinstance(v, dict) and v.get("key")]
-        if raw is None:
+        if not raw:
             host = ".".join(u["host"]) if isinstance(u.get("host"), list) else str(u.get("host") or "")
             path = "/".join(str(p) for p in u["path"]) if isinstance(u.get("path"), list) else str(u.get("path") or "")
             raw = f"{u.get('protocol') or 'https'}://{host}/{path}"
@@ -97,7 +99,7 @@ def import_postman(data: bytes, base_url: str | None = None, name: str = "postma
                     ctypes.append(str(h.get("value", "")).split(";")[0])
                 elif h["key"].lower() not in ("authorization", "cookie"):
                     params.append(ParameterSpec(h["key"], ParamLocation.HEADER, source=name))
-        body = req.get("body") if isinstance(req.get("body"), dict) else {}
+        body = as_dict(req.get("body"))
         mode = body.get("mode")
         if mode in ("urlencoded", "formdata"):
             params += [ParameterSpec(str(f["key"]), ParamLocation.BODY, source=name)

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apisec.local/contracts/1.0/worker-event.schema.json",
+  "title": "APIsec Go worker event (contract 1.0)",
+  "description": "One JSON object per stdout line. Unknown fields are a contract violation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "job_id", "type"],
+  "properties": {
+    "contract_version": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "job_id": {"type": "string"},
+    "type": {"enum": ["probe_result", "crawl_url", "normalize_result", "blocked", "error", "summary"]},
+    "trace_id": {"type": "string"},
+    "url": {"type": "string"}, "method": {"type": "string"}, "status": {"type": "integer"},
+    "content_type": {"type": "string"}, "content_length": {"type": "integer"}, "body_sha256": {"type": "string"},
+    "title": {"type": "string"}, "server": {"type": "string"}, "elapsed_ms": {"type": "integer"},
+    "remote_ip": {"type": "string"}, "location": {"type": "string"}, "found_in": {"type": "string"},
+    "link_kind": {"enum": ["page", "script", "form", "static", "link"]}, "depth": {"type": "integer"},
+    "fetched": {"type": "boolean"}, "params": {"type": "array", "items": {"type": "string"}},
+    "reason": {"type": "string"}, "detail": {"type": "string"}, "error": {"type": "string"},
+    "input": {"type": "string"}, "ok": {"type": "boolean"}, "canonical": {"type": "string"},
+    "requests_sent": {"type": "integer"}, "blocked": {"type": "integer"}, "errors": {"type": "integer"},
+    "duration_ms": {"type": "integer"}, "cancelled": {"type": "boolean"}
+  },
+  "allOf": [
+    {"if": {"properties": {"type": {"const": "probe_result"}}}, "then": {"required": ["url", "status", "body_sha256"]}},
+    {"if": {"properties": {"type": {"const": "crawl_url"}}}, "then": {"required": ["url", "method"]}},
+    {"if": {"properties": {"type": {"const": "blocked"}}}, "then": {"required": ["url", "reason"]}},
+    {"if": {"properties": {"type": {"const": "normalize_result"}}}, "then": {"required": ["input", "ok"]}}
+  ]
+}

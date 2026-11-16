@@ -1,0 +1,40 @@
+# Generated from apisec.config.profiles by scripts/generate_docs.py. Do not edit.
+name: standard
+description: Passive sources plus liveness probing, normal crawling and endpoint validation.
+stages:
+- scope_validation
+- passive_discovery
+- spec_import
+- proxy_import
+- active_discovery
+- js_analysis
+- normalization
+- validation
+- test_planning
+- security_testing
+- triage
+- coverage
+- reporting
+adapters:
+- crtsh
+- dns
+- gau
+- waybackurls
+- subfinder
+- paramspider
+- apisec-crawler
+- go-crawler
+- go-probe
+- katana
+- hakrawler
+- gospider
+- httpx
+- apisec-js
+limits:
+  total_requests: 3000
+  crawl_depth: 3
+test_risk_levels:
+- passive
+requires_auth_contexts: false
+uses_auth_contexts: false
+contacts_target: true

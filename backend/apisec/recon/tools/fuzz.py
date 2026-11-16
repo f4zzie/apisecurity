@@ -37,8 +37,6 @@ class FfufAdapter(ExternalToolAdapter):
     homepage = "https://github.com/ffuf/ffuf"
     binary = "ffuf"
     version_args = ("-V",)
-    pinned_version = "2.1.0"
-    install = {"go": "github.com/ffuf/ffuf/v2"}
     capabilities = _GUESS
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -67,8 +65,6 @@ class FeroxbusterAdapter(ExternalToolAdapter):
     homepage = "https://github.com/epi052/feroxbuster"
     binary = "feroxbuster"
     version_args = ("--version",)
-    pinned_version = "2.11.0"
-    install = {"cargo": "feroxbuster@2.11.0"}
     capabilities = _GUESS
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -103,35 +99,41 @@ class KiterunnerAdapter(ExternalToolAdapter):
     binary = "kr"
     alt_binaries = ("kiterunner",)
     version_args = ("version",)
-    pinned_version = "1.0.2"
-    install = {"release": "https://github.com/assetnote/kiterunner/releases/tag/v1.0.2"}
     capabilities = Capabilities(
         stage="active_discovery", network="target", scope_enforcement="preflight", produces=("url",),
         default_classification=Classification.GUESSED, requires_explicit_enable=True,
     )  # fmt: skip
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
+        from apisec.infrastructure.net.broker import USER_AGENT
+
         wl = wordlist(ctx, "api-routes-small.txt")
         for target in target_args(ctx, 10):
+            # Kiterunner's defaults add "X-Forwarded-For: 127.0.0.1" (an IP allow-list bypass trick)
+            # and impersonate Chrome. An explicit -H replaces the default header list entirely.
             yield [binary, "brute", target, "-w", str(wl), "-o", "json", "-x", str(threads(ctx)),
                    "-j", "1", "--delay", f"{int(1000 / max(rate(ctx), 1))}ms", "--max-redirects", "0",
-                   "--fail-status-codes", "400,404,500,502,503", "-q"], None  # fmt: skip
+                   "--fail-status-codes", "400,404,500,502,503", "-H", f"User-Agent: {USER_AGENT}",
+                   "--user-agent", USER_AGENT, "-q"], None  # fmt: skip
 
     def parse_line(self, line: str, ctx: AdapterContext) -> Iterable[DiscoveryEvent]:
+        """One JSON object per hit (kr v1.0.2):
+        {"method":"GET","target":"http://host:port/","path":"/api/v1/items","responses":[{"uri":"","sc":200,"len":272}]}
+        Log records (level/message) arrive on stderr and are not parsed here.
+        """
         d = loads(line)
-        resps = d.get("responses") or [{}]
-        target = (d.get("target") or {})
-        base = target.get("basepath") or ""
-        path = d.get("path") or ""
-        host, port, tls = target.get("hostname"), target.get("port"), target.get("istls")
-        if not host or not path:
+        target, path = d.get("target"), d.get("path")
+        if not isinstance(target, str) or not isinstance(path, str) or not path.startswith("/") or "level" in d:
             return
-        scheme = "https" if tls else "http"
-        url = f"{scheme}://{host}:{port}{base}{path}" if port else f"{scheme}://{host}{base}{path}"
-        if looks_like_url(url):
-            status = resps[0].get("sc")
-            yield url_event(self.name, url, Classification.GUESSED, method=d.get("method") or "GET",
-                            status=status if isinstance(status, int) else None, raw={"length": resps[0].get("bl")})  # fmt: skip
+        url = target.rstrip("/") + path
+        if not looks_like_url(url):
+            return
+        resps = d.get("responses") if isinstance(d.get("responses"), list) else []
+        first = resps[0] if resps and isinstance(resps[0], dict) else {}
+        status = first.get("sc")
+        method = d.get("method") if isinstance(d.get("method"), str) else "GET"
+        yield url_event(self.name, url, Classification.GUESSED, method=method,
+                        status=status if isinstance(status, int) else None, raw={"length": first.get("len")})  # fmt: skip
 
 
 class ArjunAdapter(ExternalToolAdapter):
@@ -141,8 +143,6 @@ class ArjunAdapter(ExternalToolAdapter):
     binary = "arjun"
     version_args = ("-h",)
     identity = "arjun"
-    pinned_version = "2.2.7"
-    install = {"pipx": "arjun==2.2.7"}
     capabilities = Capabilities(
         stage="active_discovery", network="target", scope_enforcement="proxy_env", produces=("parameter",),
         consumes="urls", default_classification=Classification.GUESSED, requires_explicit_enable=True,
@@ -156,7 +156,7 @@ class ArjunAdapter(ExternalToolAdapter):
             return
         lst = write_list(ctx, "arjun-input.txt", list(dict.fromkeys(urls)))
         yield [binary, "-i", str(lst), "-oJ", str(ctx.workdir / "arjun.json"), "-m", "GET", "-t", str(threads(ctx)),
-               "--rate-limit", str(rate(ctx)), "-T", str(int(ctx.limits.read_timeout)), "--stable", "-q"], None  # fmt: skip
+               "--rate-limit", str(rate(ctx)), "-T", str(int(ctx.limits.read_timeout)), "-q"], None  # fmt: skip
 
     def parse_line(self, line: str, ctx: AdapterContext) -> Iterable[DiscoveryEvent]:
         return ()

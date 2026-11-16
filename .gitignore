@@ -11,3 +11,12 @@ var/
 .ruff_cache/
 workers/go/bin/
 coverage/
+.tools/
+deployments/compose/.env
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+*.log
+.DS_Store

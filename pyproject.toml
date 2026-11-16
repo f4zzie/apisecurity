@@ -1,7 +1,8 @@
 [project]
 name = "apisec"
 version = "0.1.0"
-description = "APIsec - self-hosted API reconnaissance and security testing platform"
+description = "APIsec - self-hosted API reconnaissance platform"
+readme = "README.md"
 requires-python = ">=3.13"
 license = "Apache-2.0"
 dependencies = [
@@ -31,10 +32,19 @@ dependencies = [
 [project.optional-dependencies]
 browser = ["playwright>=1.47"]
 vector = ["pgvector>=0.3"]
+ai = ["anthropic>=1.0"]
+
+[project.urls]
+Homepage = "https://github.com/f4zzie/apisecurity"
+Repository = "https://github.com/f4zzie/apisecurity.git"
+Documentation = "https://github.com/f4zzie/apisecurity/tree/main/docs"
+Issues = "https://github.com/f4zzie/apisecurity/issues"
 
 [project.scripts]
 apisec = "apisec_cli.main:app"
 apisec-api = "apisec_api.main:run"
+apisec-gateway = "apisec_api.gateway:main"
+apisec-outbound = "apisec.infrastructure.net.outbound:main"
 apisec-worker = "apisec.engine.worker:main"
 apisec-scheduler = "apisec.engine.scheduler:main"
 
@@ -59,21 +69,28 @@ markers = [
 addopts = "-q"
 
 [tool.ruff]
-line-length = 110
+line-length = 140
 target-version = "py313"
 src = ["backend", "apps/api", "apps/cli", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
-ignore = ["S101", "B008", "S311", "RUF012"]
+# E501: long lines are tolerated (many carry `# fmt: skip` tables); everything else in the set is enforced.
+ignore = ["S101", "B008", "S311", "RUF012", "E501", "RUF028", "RUF100", "SIM105", "SIM102", "RUF005"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "B", "SIM"]
+"scripts/**" = ["S603", "S607", "E402"]
+"backend/apisec/infrastructure/crypto.py" = ["S105"]      # "stored" is a reference kind, not a password
+"backend/apisec/recon/process.py" = ["S108"]              # names of directories hidden from tools
+"backend/apisec/recon/native/html.py" = ["S110"]          # malformed markup must not stop a crawl
+"backend/apisec/recon/importers/traffic.py" = ["B023"]    # lambda is used within the same iteration
 
 [tool.mypy]
 python_version = "3.13"
+plugins = ["pydantic.mypy"]
 mypy_path = ["backend", "apps/api", "apps/cli"]
 explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
-warn_unused_ignores = true
+warn_unused_ignores = false

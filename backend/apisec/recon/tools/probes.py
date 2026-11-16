@@ -9,19 +9,21 @@ from apisec.recon.tools._util import loads, looks_like_url, parse_ts, rate, thre
 
 
 class PdHttpxAdapter(ExternalToolAdapter):
-    """ProjectDiscovery httpx. The Python `httpx` CLI shares the name, hence the identity check."""
+    """ProjectDiscovery httpx, run as `httpx-toolkit` (the name distributions package it under).
+
+    The Python `httpx` CLI shares the plain name, so that is tried last and only accepted when the
+    identity check confirms it is the ProjectDiscovery program.
+    """
 
     name = "httpx"
     title = "ProjectDiscovery httpx"
     homepage = "https://github.com/projectdiscovery/httpx"
-    binary = "httpx"
-    alt_binaries = ("httpx-toolkit", "pd-httpx")
+    binary = "httpx-toolkit"
+    alt_binaries = ("pd-httpx", "httpx")
     version_args = ("-version",)
     identity = "projectdiscovery"
-    pinned_version = "1.6.9"
-    install = {"go": "github.com/projectdiscovery/httpx/cmd/httpx"}
     capabilities = Capabilities(
-        stage="validation", network="target", scope_enforcement="proxy", produces=("url", "host"), consumes="urls",
+        stage="active_discovery", network="target", scope_enforcement="proxy", produces=("url", "host"), consumes="urls",
     )  # fmt: skip
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:

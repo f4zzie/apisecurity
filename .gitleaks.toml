@@ -1,0 +1,13 @@
+# Extends the default gitleaks rules. The only allowlisted item is a deliberately fake
+# credential that must look like a secret to the detector; it exists so the redactor test
+# can assert that it is masked before storage.
+#
+# Run:  gitleaks git --staged          (before committing)
+#       gitleaks dir .                 (working tree)
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake credentials in the redaction test suite"
+paths = ['''tests/unit/test_redaction_findings\.py$''']

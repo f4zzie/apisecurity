@@ -13,9 +13,7 @@ from apisec.recon.tools.js import resolve_reference
 
 _Q = r"""["'`]"""
 _PATHSTR = r"""((?:https?:)?//[^\s"'`<>]{4,300}|/[A-Za-z0-9_\-./~%{}$:@!*+,;=?&\[\]]{1,300})"""
-_CALL = re.compile(
-    r"""(?:\bfetch|\.(get|post|put|patch|delete|head|options|request|ajax))\s*\(\s*""" + _Q + _PATHSTR, re.I
-)
+_CALL = re.compile(r"""(?:\bfetch|\.(get|post|put|patch|delete|head|options|request|ajax))\s*\(\s*""" + _Q + _PATHSTR, re.I)
 _METHOD_NEAR = re.compile(r"""method\s*:\s*["'`](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)["'`]""", re.I)
 _XHR = re.compile(r"""\.open\s*\(\s*["'`](GET|POST|PUT|PATCH|DELETE)["'`]\s*,\s*""" + _Q + _PATHSTR, re.I)
 _LITERAL = re.compile(_Q + _PATHSTR + r"(?=" + _Q + r"|\$\{)")

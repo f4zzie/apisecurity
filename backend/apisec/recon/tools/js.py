@@ -59,8 +59,6 @@ class JsluiceAdapter(_JsFileAdapter):
     binary = "jsluice"
     version_args = ("--help",)
     identity = "jsluice"
-    pinned_version = "0.0.0-20240108"
-    install = {"go": "github.com/BishopFox/jsluice/cmd/jsluice"}
 
     def args_for(self, binary: str, path: str) -> list[str]:
         return [binary, "urls", "--resolve-paths", self._current_js_url, path]
@@ -85,8 +83,6 @@ class LinkFinderAdapter(_JsFileAdapter):
     alt_binaries = ("linkfinder.py",)
     version_args = ("-h",)
     identity = "linkfinder"
-    pinned_version = "git-1debac5"
-    install = {"pipx": "git+https://github.com/GerbenJavado/LinkFinder@1debac5"}
 
     def args_for(self, binary: str, path: str) -> list[str]:
         return [binary, "-i", path, "-o", "cli"]
@@ -105,14 +101,38 @@ class XnLinkFinderAdapter(_JsFileAdapter):
     alt_binaries = ("xnlinkfinder",)
     version_args = ("--version",)
     identity = "xnlinkfinder"
-    pinned_version = "6.11"
-    install = {"pipx": "xnLinkFinder==6.11"}
+    capabilities = Capabilities(
+        stage="js_analysis", network="none", produces=("url", "parameter"), consumes="js_files",
+        default_classification=Classification.JAVASCRIPT_REFERENCE, requires_explicit_enable=True,
+    )  # fmt: skip
 
-    def args_for(self, binary: str, path: str) -> list[str]:
-        return [binary, "-i", path, "-o", "cli", "-op", "cli", "-nb", "--no-banner"]
+    def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
+        """One run per script.
+
+        xnLinkFinder reads a single *file* given to -i as a list of URLs to crawl, so each script is
+        placed alone in its own directory. And whenever stdin is not a terminal (always, under
+        APIsec) it takes its input from stdin and ignores -i, so the directory is passed on stdin.
+        """
+        import shutil
+        from urllib.parse import urlsplit
+
+        for i, doc in enumerate(ctx.js_documents[:500]):
+            self._current_js_url = doc.url
+            folder = ctx.workdir / "xnlinkfinder" / f"{i:04d}"
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(doc.path, folder / "script.js")
+            host = urlsplit(doc.url).hostname or ""
+            # 8.x requires a scope filter; the script's own host keeps output to in-scope references.
+            # Parameters go to a file: printed on stdout they would be indistinguishable from links.
+            argv = [binary, "-o", "cli", "-op", str(folder / "parameters.txt"), "-nb", "-sf", host]
+            yield argv, f"{folder}\n".encode()
 
     def parse_line(self, line: str, ctx: AdapterContext) -> Iterable[DiscoveryEvent]:
-        url = resolve_reference(line.split(" [")[0], self._current_js_url)
+        candidate = line.strip().split(" [")[0]
+        # Links only: absolute URLs or paths. Progress text and anything else is ignored.
+        if not candidate.startswith(("/", "http://", "https://")) or " " in candidate:
+            return
+        url = resolve_reference(candidate, self._current_js_url)
         if url:
             yield url_event(self.name, url, Classification.JAVASCRIPT_REFERENCE, raw={"js": self._current_js_url})
 
@@ -127,8 +147,6 @@ class SecretFinderAdapter(_JsFileAdapter):
     alt_binaries = ("SecretFinder.py", "SecretFinder")
     version_args = ("-h",)
     identity = "secretfinder"
-    pinned_version = "git-9f4d1cb"
-    install = {"pipx": "git+https://github.com/m4ll0k/SecretFinder@9f4d1cb"}
     capabilities = Capabilities(
         stage="js_analysis", network="none", produces=("secret_indicator",), consumes="js_files",
         default_classification=Classification.JAVASCRIPT_REFERENCE,

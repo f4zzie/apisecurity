@@ -27,8 +27,6 @@ class GauAdapter(ExternalToolAdapter):
     homepage = "https://github.com/lc/gau"
     binary = "gau"
     version_args = ("--version",)
-    pinned_version = "2.2.4"
-    install = {"go": "github.com/lc/gau/v2/cmd/gau"}
     capabilities = _PASSIVE
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -52,8 +50,6 @@ class WaybackurlsAdapter(ExternalToolAdapter):
     homepage = "https://github.com/tomnomnom/waybackurls"
     binary = "waybackurls"
     version_args = ("-h",)
-    pinned_version = "0.1.0"
-    install = {"go": "github.com/tomnomnom/waybackurls"}
     capabilities = _PASSIVE
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -77,8 +73,6 @@ class SubfinderAdapter(ExternalToolAdapter):
     homepage = "https://github.com/projectdiscovery/subfinder"
     binary = "subfinder"
     version_args = ("-version",)
-    pinned_version = "2.6.7"
-    install = {"go": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder"}
     capabilities = Capabilities(
         stage="passive_discovery", network="third_party", produces=("host",), consumes="domains",
         default_classification=Classification.HISTORICAL,
@@ -103,8 +97,6 @@ class ParamSpiderAdapter(ExternalToolAdapter):
     binary = "paramspider"
     version_args = ("-h",)
     identity = "paramspider"
-    pinned_version = "1.0.1"
-    install = {"pipx": "git+https://github.com/devanshbatham/ParamSpider@790eb91"}
     capabilities = Capabilities(
         stage="passive_discovery", network="third_party", produces=("url", "parameter"), consumes="domains",
         default_classification=Classification.HISTORICAL,

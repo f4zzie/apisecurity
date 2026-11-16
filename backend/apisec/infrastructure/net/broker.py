@@ -121,9 +121,7 @@ class RequestBroker:
         self.blocked: list[BlockRecord] = []
         self.on_exchange = on_exchange
         self._scoped = transport if transport is not None else ScopedTransport(policy, resolver, verify_tls)
-        timeout = httpx.Timeout(
-            self.limits.read_timeout, connect=self.limits.connect_timeout, pool=self.limits.total_timeout
-        )
+        timeout = httpx.Timeout(self.limits.read_timeout, connect=self.limits.connect_timeout, pool=self.limits.total_timeout)
         self._client = httpx.AsyncClient(
             transport=self._scoped,
             timeout=timeout,
@@ -132,9 +130,7 @@ class RequestBroker:
             headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
         )
         self._global_sem = asyncio.Semaphore(self.limits.global_concurrency)
-        self._host_sem: dict[str, asyncio.Semaphore] = defaultdict(
-            lambda: asyncio.Semaphore(self.limits.per_host_concurrency)
-        )
+        self._host_sem: dict[str, asyncio.Semaphore] = defaultdict(lambda: asyncio.Semaphore(self.limits.per_host_concurrency))
         self._global_bucket = TokenBucket(self.limits.global_rps)
         self._host_bucket: dict[str, TokenBucket] = defaultdict(lambda: TokenBucket(self.limits.per_host_rps))
         self._errors: dict[str, int] = defaultdict(int)
@@ -181,9 +177,7 @@ class RequestBroker:
                 return
             if intent == "state_change" and self.limits.allow_state_changing:
                 return
-            raise PolicyViolation(
-                f"{m} requires explicit opt-in (allow_state_changing) and a controlled fixture", method=m
-            )
+            raise PolicyViolation(f"{m} requires explicit opt-in (allow_state_changing) and a controlled fixture", method=m)
         raise PolicyViolation(f"method {m} is not permitted", method=m)
 
     @property
@@ -275,30 +269,24 @@ class RequestBroker:
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         raise TransportFailure("total timeout exceeded", url=n.canonical)
-                    resp = await asyncio.wait_for(
-                        self._send_once(method, n, headers, params, content, json, auth, max_bytes), remaining
-                    )
+                    resp = await asyncio.wait_for(self._send_once(method, n, headers, params, content, json, auth, max_bytes), remaining)
             except ScopeBlocked as exc:
                 self.budget.refund(1, purpose)
                 self._block(n.canonical, exc.decision, purpose + ":connect")
-                raise ScopeViolation(
-                    str(exc), url=n.canonical, reason=exc.decision.reason, detail=exc.decision.detail
-                ) from exc
+                raise ScopeViolation(str(exc), url=n.canonical, reason=exc.decision.reason, detail=exc.decision.detail) from exc
             except (httpx.HTTPError, httpcore.ConnectError, httpcore.TimeoutException, httpcore.NetworkError,
                     httpcore.ProtocolError, TimeoutError, OSError) as exc:  # fmt: skip
                 self.stats["errors"] += 1
                 self._note_error(host)
                 if attempt > self.limits.max_retries:
-                    raise TransportFailure(
-                        f"{type(exc).__name__}: {exc}"[:300], url=n.canonical, attempts=attempt
-                    ) from exc
+                    raise TransportFailure(f"{type(exc).__name__}: {exc}"[:300], url=n.canonical, attempts=attempt) from exc
                 await self._sleep(self._backoff(attempt))
                 continue
             resp.attempts = attempt
             resp.auth_context = auth.name if auth else None
             self.stats["requests"] += 1
             self._errors[host] = 0
-            if resp.status in (429, 503) and "retry-after" in resp.headers or resp.status == 429:
+            if (resp.status in (429, 503) and "retry-after" in resp.headers) or resp.status == 429:
                 self._rate_limited[host] += 1
                 self.stats["rate_limited"] += 1
                 if self._rate_limited[host] > self.limits.max_rate_limited_per_host:
@@ -333,9 +321,7 @@ class RequestBroker:
         if cookies:
             jar = "; ".join(f"{k}={v}" for k, v in cookies.items())
             hdrs["Cookie"] = f"{hdrs['Cookie']}; {jar}" if hdrs.get("Cookie") else jar
-        req = self._client.build_request(
-            method, n.canonical_with_query, headers=hdrs, params=params or None, content=content, json=json
-        )
+        req = self._client.build_request(method, n.canonical_with_query, headers=hdrs, params=params or None, content=content, json=json)
         cap = min(max_bytes or self.limits.max_response_bytes, self.limits.max_response_bytes)
         start = time.monotonic()
         resp = await self._client.send(req, stream=True)

@@ -203,6 +203,8 @@ class Endpoint(IdMixin, Base):
     example_path: Mapped[str] = mapped_column(String(4096), default="")
     api_type: Mapped[str] = mapped_column(String(20), default="unknown")
     classification: Mapped[str] = mapped_column(String(30), index=True)
+    source_classification: Mapped[str] = mapped_column(String(30), default="")
+    method_assumed: Mapped[bool] = mapped_column(Boolean, default=False)
     validation_state: Mapped[str] = mapped_column(String(30), default="unvalidated", index=True)
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
     confidence_factors: Mapped[list[str]] = mapped_column(default=list)
@@ -514,7 +516,12 @@ class AIUsageRecord(IdMixin, Base):
     status: Mapped[str] = mapped_column(String(20))
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
-    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    # reported: tokens came from the provider | unavailable: the provider sent none (counts are 0, not measured)
+    usage_status: Mapped[str] = mapped_column(String(20), default="unavailable", server_default="unavailable")
+    # measured: the provider reported the cost | estimated: tokens x operator-configured price
+    # unknown: no price configured or no usage reported; cost_usd is then NULL, never 0
+    cost_status: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown")
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     redaction_applied: Mapped[bool] = mapped_column(Boolean, default=True)
     redaction_counts: Mapped[dict[str, Any]] = mapped_column(default=dict)
@@ -524,7 +531,7 @@ class AIUsageRecord(IdMixin, Base):
 
 class AIReview(IdMixin, Base):
     __tablename__ = "ai_reviews"
-    project_id: Mapped[UUID] = fk("projects.id")
+    project_id: Mapped[UUID | None] = fk("projects.id", nullable=True)  # null: installation-wide (research)
     finding_id: Mapped[UUID | None] = fk("findings.id", nullable=True)
     task: Mapped[str] = mapped_column(String(50))
     provider: Mapped[str] = mapped_column(String(100))

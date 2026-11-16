@@ -12,6 +12,7 @@ import re
 from typing import Any
 from urllib.parse import urljoin
 
+from apisec.domain.coerce import as_dict
 from apisec.domain.enums import ApiType, Classification, ParamLocation
 from apisec.domain.errors import UnsafeDocument
 from apisec.domain.events import DiscoveryEvent, ParameterSpec
@@ -244,7 +245,7 @@ def import_openapi(data: bytes, base_url: str | None = None, name: str = "openap
     if res.remote_refs:
         result.warn(f"{len(res.remote_refs)} remote $ref(s) were NOT resolved (remote resolution is disabled): "
                     + ", ".join(sorted(res.remote_refs)[:5]))  # fmt: skip
-    info = doc.get("info") if isinstance(doc.get("info"), dict) else {}
+    info = as_dict(doc.get("info"))
     result.meta = {
         "spec_version": version, "title": str(info.get("title", ""))[:200], "api_version": str(info.get("version", ""))[:50],
         "declared_servers": declared, "bases_used": bases, "operations": count,

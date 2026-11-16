@@ -1,0 +1,17 @@
+api
+api/v1
+api/v2
+api/v1/health
+api/v1/items
+api/v1/users
+api/v1/admin
+api/v1/status
+api/v1/config
+graphql
+health
+status
+version
+swagger.json
+openapi.json
+docs
+metrics

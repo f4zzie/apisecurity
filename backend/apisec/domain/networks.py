@@ -29,6 +29,10 @@ BLOCKED_NETWORKS: list[tuple[str, str]] = [
     ("240.0.0.0/4", "reserved"),
     ("::/128", "unspecified"),
     ("::1/128", "loopback"),
+    # Deprecated IPv4-compatible (RFC 4291 2.5.5.1) and SIIT (RFC 2765) forms embed an IPv4 address
+    # that some stacks still translate or tunnel. Nothing legitimate is hosted there.
+    ("::/96", "ipv4_compatible"),
+    ("::ffff:0:0:0/96", "siit"),
     ("64:ff9b::/96", "nat64"),
     ("64:ff9b:1::/48", "nat64"),
     ("100::/64", "discard"),

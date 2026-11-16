@@ -97,6 +97,7 @@ class ValidationState(StrEnum):
     LIVE = "live"
     NOT_FOUND = "not_found"
     AUTH_REQUIRED = "auth_required"
+    METHOD_NOT_ALLOWED = "method_not_allowed"
     WILDCARD_SUSPECTED = "wildcard_suspected"
     BLOCKED_BY_SCOPE = "blocked_by_scope"
     ERROR = "error"

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>APIsec reconnaissance report - {{ r.project.name }}</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202c;--muted:#5b6776;--line:#dfe3e8;--accent:#0b5cad;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--ok:#146c43;--bad:#a12a2a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#161d26;--ink:#e6eaf0;--muted:#9aa6b4;--line:#2a3441;--accent:#6fb1ff;--warn-bg:#3a2e0a;--warn-ink:#ffd97a;--ok:#6fd49b;--bad:#ff9a9a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 10px}
+.muted{color:var(--muted)}.banner{background:var(--warn-bg);color:var(--warn-ink);border:1px solid currentColor;border-radius:8px;padding:12px 16px;margin:16px 0}
+.banner strong{display:block;font-size:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}td.url{word-break:break-all}code{font:12px ui-monospace,Menlo,Consolas,monospace}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:var(--bad)}ul{margin:0;padding-left:20px}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0;padding:12px}dt{color:var(--muted)}dd{margin:0;word-break:break-word}
+</style>
+</head>
+<body><main>
+<h1>APIsec reconnaissance report</h1>
+<div class="muted">{{ r.project.name }} ({{ r.project.slug }}) &middot; scan <code>{{ r.scan.id }}</code> &middot; generated {{ r.generated_at }}</div>
+
+<div class="banner" role="note"><strong>{{ statement }}</strong>{{ r.security_testing.detail }}</div>
+
+<div class="grid">
+  <div class="tile"><span class="muted">Endpoints discovered</span><b>{{ r.summary.endpoints_discovered }}</b></div>
+  <div class="tile"><span class="muted">Validated against target</span><b>{{ r.summary.endpoints_validated }}</b></div>
+  <div class="tile"><span class="muted">Not validated</span><b>{{ r.summary.endpoints_unvalidated }}</b></div>
+  <div class="tile"><span class="muted">Assets</span><b>{{ r.summary.assets }}</b></div>
+  <div class="tile"><span class="muted">Requests used</span><b>{{ r.coverage.request_budget.used if r.coverage else '-' }}{% if r.coverage %} / {{ r.coverage.request_budget.limit }}{% endif %}</b></div>
+  <div class="tile"><span class="muted">Confirmed security findings</span><b>n/a</b><span class="muted">no security tests were run</span></div>
+</div>
+
+<h2>Scan</h2>
+<div class="card"><dl>
+  <dt>Profile</dt><dd>{{ r.scan.profile }}</dd>
+  <dt>Status</dt><dd>{{ r.scan.status }}{% if r.scan.error %} &mdash; <span class="bad">{{ r.scan.error }}</span>{% endif %}</dd>
+  <dt>Started / finished</dt><dd>{{ r.scan.started_at or '-' }} / {{ r.scan.finished_at or '-' }}</dd>
+  <dt>Requested by</dt><dd>{{ r.scan.requested_by or '-' }}</dd>
+  <dt>Authorisation</dt><dd>{{ r.project.authorization_statement or '-' }} <span class="muted">({{ r.project.authorization_acknowledged_by }}, {{ r.project.authorization_acknowledged_at }})</span></dd>
+  <dt>Configuration</dt><dd><code>sha256:{{ r.reproducibility.config_hash }}</code> &middot; APIsec {{ r.reproducibility.apisec_version }}</dd>
+  <dt>Targets</dt><dd>{% for t in r.scope.targets %}<code>{{ t }}</code>{{ ", " if not loop.last }}{% else %}-{% endfor %}</dd>
+  <dt>Scope: include</dt><dd>{% for x in r.scope.include %}<span class="pill">{{ x.kind }} {{ x.pattern }}{% if x.ports %} :{{ x.ports|join(",") }}{% endif %}</span> {% else %}-{% endfor %}</dd>
+  <dt>Scope: exclude</dt><dd>{% for x in r.scope.exclude %}<span class="pill">{{ x.kind }} {{ x.pattern }}</span> {% else %}none{% endfor %}</dd>
+</dl></div>
+
+<h2>Limitations</h2>
+<div class="card" style="padding:12px"><ul>{% for l in r.limitations %}<li>{{ l }}</li>{% else %}<li>None recorded.</li>{% endfor %}</ul></div>
+
+<h2>Discovery sources</h2>
+<div class="card"><table>
+<tr><th>Adapter</th><th>Stage</th><th>Status</th><th>Version</th><th>Events</th><th>Duration</th><th>Detail</th></tr>
+{% for a in r.adapters %}<tr><td>{{ a.adapter }}</td><td>{{ a.stage }}</td>
+<td class="{{ 'ok' if a.status == 'completed' else 'bad' if a.status in ('failed','timeout') else 'muted' }}">{{ a.status }}</td>
+<td>{{ a.version or '-' }}</td><td>{{ a.events }}</td><td>{{ a.duration_ms }} ms</td><td>{{ a.error }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No adapters ran.</td></tr>{% endfor %}
+</table></div>
+
+{% if r.coverage %}
+<h2>Coverage</h2>
+<div class="card"><table>
+<tr><th>Source</th><th>Endpoints contributed</th><th>Found only by this source</th></tr>
+{% for src, n in r.coverage.source_contribution.items() %}<tr><td>{{ src }}</td><td>{{ n }}</td><td>{{ r.coverage.unique_endpoints_per_source.get(src, 0) }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">No endpoints.</td></tr>{% endfor %}
+</table></div>
+<p class="muted">Coverage describes discovery only. It is not a measure of how thoroughly the API was security tested.</p>
+{% endif %}
+
+<h2>Assets ({{ r.assets|length }})</h2>
+<div class="card"><table>
+<tr><th>Host</th><th>Port</th><th>In scope</th><th>Addresses</th><th>Sources</th></tr>
+{% for a in r.assets %}<tr><td>{{ a.host }}</td><td>{{ a.port }}</td><td>{{ 'yes' if a.in_scope else 'no' }}</td><td>{{ a.ips|join(", ") }}</td><td>{{ a.sources|join(", ") }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No assets recorded.</td></tr>{% endfor %}
+</table></div>
+
+<h2>Endpoint inventory ({{ r.endpoints|length }})</h2>
+<p class="muted">&ldquo;Validated&rdquo; means the target returned a response distinguishable from its catch-all behaviour. Imported, historical, JavaScript-derived and guessed endpoints that were not validated may not exist.</p>
+<div class="card"><table>
+<tr><th>Method</th><th>URL</th><th>Origin</th><th>Validation</th><th>Confidence</th><th>Sources</th><th>Parameters</th></tr>
+{% for e in r.endpoints %}<tr><td><code>{{ e.method }}</code></td><td class="url">{{ e.canonical_url }}</td>
+<td><span class="pill">{{ e.source_classification }}</span></td>
+<td class="{{ 'ok' if e.validated else 'muted' }}">{{ e.validation_state }}</td><td>{{ '%.2f'|format(e.confidence) }}</td>
+<td>{{ e.sources|join(", ") }}</td><td>{% for p in e.parameters %}<code>{{ p.in }}:{{ p.name }}</code> {% endfor %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No endpoints were discovered.</td></tr>{% endfor %}
+</table></div>
+
+{% if r.imports %}
+<h2>Imported artifacts</h2>
+<div class="card"><table><tr><th>Name</th><th>Kind</th><th>SHA-256</th><th>Used by this scan</th></tr>
+{% for i in r.imports %}<tr><td>{{ i.name }}</td><td>{{ i.kind }}</td><td><code>{{ i.sha256 }}</code></td><td>{{ 'yes' if i.used_by_this_scan else 'no' }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>Reproducibility</h2>
+<div class="card"><table><tr><th>Adapter</th><th>Available</th><th>Version</th></tr>
+{% for name, v in r.reproducibility.tool_versions.items() %}<tr><td>{{ name }}</td><td>{{ 'yes' if v.available else 'no' }}</td><td>{{ v.version or '-' }}</td></tr>{% endfor %}
+</table></div>
+<p class="muted">{{ statement }} Generated by APIsec {{ r.generator.version }}, report schema {{ r.report_schema_version }}.</p>
+</main></body></html>

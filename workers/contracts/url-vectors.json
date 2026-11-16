@@ -1,0 +1,222 @@
+{
+ "contract_version": "1.0",
+ "description": "URL normalisation parity vectors generated from apisec.domain.urls; Go must agree.",
+ "vectors": [
+  {
+   "input": "HTTP://Example.COM:80/a/../b/./c?x=1#f",
+   "ok": true,
+   "canonical": "http://example.com/b/c?x=1"
+  },
+  {
+   "input": "https://example.com:443",
+   "ok": true,
+   "canonical": "https://example.com/"
+  },
+  {
+   "input": "https://example.com:8443/a//b/",
+   "ok": true,
+   "canonical": "https://example.com:8443/a//b/"
+  },
+  {
+   "input": "https://EXAMPLE.com/%7Euser/%2fetc",
+   "ok": true,
+   "canonical": "https://example.com/~user/%2Fetc"
+  },
+  {
+   "input": "https://bücher.example/ä",
+   "ok": true,
+   "canonical": "https://xn--bcher-kva.example/%C3%A4"
+  },
+  {
+   "input": "https://example.com/a/%2e%2e/b",
+   "ok": true,
+   "canonical": "https://example.com/b"
+  },
+  {
+   "input": "https://example.com/../../x",
+   "ok": true,
+   "canonical": "https://example.com/x"
+  },
+  {
+   "input": "https://[2001:DB8::1]:443/x",
+   "ok": true,
+   "canonical": "https://[2001:db8::1]/x"
+  },
+  {
+   "input": "https://example.com./x",
+   "ok": true,
+   "canonical": "https://example.com/x"
+  },
+  {
+   "input": "https://e.com/s?b=2&a=1&a=&flag#top",
+   "ok": true,
+   "canonical": "https://e.com/s?b=2&a=1&a=&flag"
+  },
+  {
+   "input": "javascript:alert(1)",
+   "ok": false
+  },
+  {
+   "input": "//x",
+   "ok": false
+  },
+  {
+   "input": "http://",
+   "ok": false
+  },
+  {
+   "input": "http://a b/",
+   "ok": false
+  },
+  {
+   "input": "http://x:99999/",
+   "ok": false
+  },
+  {
+   "input": "http://ex%00ample.com/",
+   "ok": false
+  },
+  {
+   "input": "http://a\\b/",
+   "ok": false
+  },
+  {
+   "input": "http://a/\nb",
+   "ok": false
+  },
+  {
+   "input": "http://user:pw@host.example/p",
+   "ok": true,
+   "canonical": "http://host.example/p"
+  },
+  {
+   "input": "http://[::ffff:127.0.0.1]:9000/",
+   "ok": true,
+   "canonical": "http://127.0.0.1:9000/"
+  },
+  {
+   "input": "http://2130706433/",
+   "ok": true,
+   "canonical": "http://2130706433/"
+  },
+  {
+   "input": "http://0x7f.0.0.1/",
+   "ok": true,
+   "canonical": "http://0x7f.0.0.1/"
+  },
+  {
+   "input": "  https://trim.example/x  ",
+   "ok": true,
+   "canonical": "https://trim.example/x"
+  },
+  {
+   "input": "https://example.com/a%2Fb/%41%zz/%",
+   "ok": true,
+   "canonical": "https://example.com/a%2Fb/A%zz/%"
+  },
+  {
+   "input": "https://example.com/path with space",
+   "ok": false
+  },
+  {
+   "input": "http://example.com:/x",
+   "ok": true,
+   "canonical": "http://example.com/x"
+  },
+  {
+   "input": "http://example.com:0/",
+   "ok": false
+  },
+  {
+   "input": "ws://example.com/socket",
+   "ok": true,
+   "canonical": "ws://example.com/socket"
+  },
+  {
+   "input": "https://example.com/a/b/..",
+   "ok": true,
+   "canonical": "https://example.com/a/"
+  },
+  {
+   "input": "https://example.com/a/./",
+   "ok": true,
+   "canonical": "https://example.com/a/"
+  },
+  {
+   "input": "https://EXAMPLE.com:8080",
+   "ok": true,
+   "canonical": "https://example.com:8080/"
+  },
+  {
+   "input": "https://example.com/ü?q=ü",
+   "ok": true,
+   "canonical": "https://example.com/%C3%BC?q=ü"
+  },
+  {
+   "input": "http://[::1",
+   "ok": false
+  },
+  {
+   "input": "http://a:b/",
+   "ok": false
+  },
+  {
+   "input": "https://example.com/%E4%BD%A0",
+   "ok": true,
+   "canonical": "https://example.com/%E4%BD%A0"
+  },
+  {
+   "input": "https://example.com/a;b=c/d,e",
+   "ok": true,
+   "canonical": "https://example.com/a;b=c/d,e"
+  },
+  {
+   "input": "https://exa_mple.com/",
+   "ok": true,
+   "canonical": "https://exa_mple.com/"
+  },
+  {
+   "input": "http://127.0.0.1:8081/health",
+   "ok": true,
+   "canonical": "http://127.0.0.1:8081/health"
+  },
+  {
+   "input": "https://example.com/?",
+   "ok": true,
+   "canonical": "https://example.com/"
+  },
+  {
+   "input": "https://example.com/#only",
+   "ok": true,
+   "canonical": "https://example.com/"
+  },
+  {
+   "input": "ftp://example.com/",
+   "ok": false
+  },
+  {
+   "input": "https://a.b.c.example.co.uk/x/y/z.json?a[]=1&a[]=2",
+   "ok": true,
+   "canonical": "https://a.b.c.example.co.uk/x/y/z.json?a[]=1&a[]=2"
+  },
+  {
+   "input": "https://example.com/%2E%2E/%2e/x",
+   "ok": true,
+   "canonical": "https://example.com/x"
+  },
+  {
+   "input": "https://example.com//",
+   "ok": true,
+   "canonical": "https://example.com//"
+  },
+  {
+   "input": "http://1.2.3.4.5/",
+   "ok": true,
+   "canonical": "http://1.2.3.4.5/"
+  },
+  {
+   "input": "http://[fe80::1%25eth0]/",
+   "ok": false
+  }
+ ]
+}

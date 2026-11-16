@@ -20,11 +20,48 @@ from apisec.infrastructure.net.resolver import Resolver, ScopeBlocked, SystemRes
 
 
 class ScopedBackend(httpcore.AsyncNetworkBackend):
-    def __init__(self, policy: ScopePolicy, resolver: Resolver | None = None) -> None:
+    def __init__(self, policy: ScopePolicy, resolver: Resolver | None = None, upstream_proxy: tuple[str, int] | None = None) -> None:
         self._policy = policy
         self._resolver = resolver or SystemResolver()
         self._inner = AutoBackend()
+        self._upstream = upstream_proxy
         self.last_ip: dict[str, str] = {}
+
+    async def _via_proxy(self, host: str, port: int, timeout: float | None) -> httpcore.AsyncNetworkStream:
+        """Tunnel through the outbound proxy service (public data services only, never targets).
+
+        The hostname was already checked against this broker's policy; the proxy applies its own
+        allow-list and performs the address check on the name it resolves, so this process needs
+        neither DNS nor a route to the outside.
+        """
+        assert self._upstream is not None
+        if not host or any(c in host for c in "\r\n \t/"):
+            raise ScopeBlocked(host, _refused("invalid_host"))
+        try:
+            stream = await self._inner.connect_tcp(self._upstream[0], self._upstream[1], timeout=timeout)
+        except (httpcore.ConnectError, httpcore.ConnectTimeout, OSError) as exc:
+            raise httpcore.ConnectError(f"outbound proxy unreachable: {exc}") from exc
+        try:
+            await stream.write(f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n".encode(), timeout=timeout)
+            buf = b""
+            while b"\r\n\r\n" not in buf:
+                chunk = await stream.read(4096, timeout=timeout)
+                if not chunk or len(buf) > 16384:
+                    raise httpcore.ConnectError("outbound proxy closed the connection")
+                buf += chunk
+        except BaseException:
+            await stream.aclose()
+            raise
+        head = buf.split(b"\r\n\r\n", 1)[0].decode("latin-1").split("\r\n")
+        status = head[0].split(" ")[1] if len(head[0].split(" ")) > 1 else ""
+        if status != "200":
+            await stream.aclose()
+            reason = next((h.split(":", 1)[1].strip() for h in head[1:] if h.lower().startswith("x-apisec-blocked:")), "")
+            from apisec.domain.scope import ScopeDecision
+
+            raise ScopeBlocked(host, ScopeDecision(False, reason or "outbound_proxy_refused", detail=f"proxy answered {status}"))
+        self.last_ip[host] = "via-outbound-proxy"
+        return stream
 
     async def connect_tcp(
         self,
@@ -34,6 +71,8 @@ class ScopedBackend(httpcore.AsyncNetworkBackend):
         local_address: str | None = None,
         socket_options: typing.Iterable[typing.Any] | None = None,
     ) -> httpcore.AsyncNetworkStream:
+        if self._upstream is not None:
+            return await self._via_proxy(host, port, timeout)
         addrs = await resolve_and_check(self._resolver, self._policy, host, port)
         last_exc: Exception | None = None
         for addr in addrs:
@@ -80,8 +119,9 @@ class ScopedTransport(httpx.AsyncBaseTransport):
         resolver: Resolver | None = None,
         verify: bool | ssl.SSLContext = True,
         max_connections: int = 50,
+        upstream_proxy: tuple[str, int] | None = None,
     ) -> None:
-        self.backend = ScopedBackend(policy, resolver)
+        self.backend = ScopedBackend(policy, resolver, upstream_proxy)
         if isinstance(verify, ssl.SSLContext):
             ctx = verify
         else:

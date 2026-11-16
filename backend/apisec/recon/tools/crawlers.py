@@ -16,8 +16,6 @@ class KatanaAdapter(ExternalToolAdapter):
     homepage = "https://github.com/projectdiscovery/katana"
     binary = "katana"
     version_args = ("-version",)
-    pinned_version = "1.1.2"
-    install = {"go": "github.com/projectdiscovery/katana/cmd/katana"}
     capabilities = _CRAWL
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -54,8 +52,6 @@ class HakrawlerAdapter(ExternalToolAdapter):
     binary = "hakrawler"
     version_args = ("-h",)
     identity = "hakrawler"
-    pinned_version = "2.1"
-    install = {"go": "github.com/hakluke/hakrawler"}
     capabilities = _CRAWL
 
     def invocations(self, ctx: AdapterContext, binary: str) -> Iterable[tuple[list[str], bytes | None]]:
@@ -80,8 +76,6 @@ class GoSpiderAdapter(ExternalToolAdapter):
     homepage = "https://github.com/jaeles-project/gospider"
     binary = "gospider"
     version_args = ("--version",)
-    pinned_version = "1.1.6"
-    install = {"go": "github.com/jaeles-project/gospider"}
     # other-source lookups (wayback etc.) are left off: passive sources have their own adapters
     capabilities = _CRAWL
 
@@ -100,7 +94,11 @@ class GoSpiderAdapter(ExternalToolAdapter):
         if not isinstance(url, str) or not looks_like_url(url):
             return
         kind = str(d.get("type") or "")
-        cls = Classification.JAVASCRIPT_REFERENCE if kind in ("linkfinder", "javascript") and not url.endswith(".js") else Classification.OBSERVED
+        cls = (
+            Classification.JAVASCRIPT_REFERENCE
+            if kind in ("linkfinder", "javascript") and not url.endswith(".js")
+            else Classification.OBSERVED
+        )
         status = d.get("status")
         yield url_event(self.name, url, cls, status=status if isinstance(status, int) and status else None,
                         raw={"type": kind, "found_in": d.get("source")})  # fmt: skip

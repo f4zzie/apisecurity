@@ -1,0 +1,36 @@
+# Generated from apisec.config.profiles by scripts/generate_docs.py. Do not edit.
+name: security
+description: RESERVED. Intended for the future security-testing module. Today it only
+  performs focused discovery and validation; no security tests exist and none are
+  run.
+stages:
+- scope_validation
+- passive_discovery
+- spec_import
+- proxy_import
+- active_discovery
+- js_analysis
+- normalization
+- validation
+- test_planning
+- security_testing
+- triage
+- coverage
+- reporting
+adapters:
+- dns
+- apisec-crawler
+- go-crawler
+- go-probe
+- apisec-js
+limits:
+  total_requests: 8000
+  crawl_depth: 3
+  allow_post_reads: true
+test_risk_levels:
+- passive
+- safe
+- intrusive
+requires_auth_contexts: false
+uses_auth_contexts: true
+contacts_target: true

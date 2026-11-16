@@ -16,6 +16,7 @@ from apisec.domain.events import DiscoveryEvent
 from apisec.domain.scope import ScopePolicy
 from apisec.infrastructure.net.limits import Budget, CancelToken, Limits
 from apisec.integrations.forbidden import assert_tool_allowed
+from apisec.integrations.toolpins import pin
 from apisec.recon.process import ProcessLimits, ProcessResult, capture, find_binary, run_tool
 
 if TYPE_CHECKING:
@@ -83,7 +84,9 @@ class AdapterContext:
     files: list[Path] = field(default_factory=list)  # operator-supplied files
     options: dict[str, Any] = field(default_factory=dict)
     broker: RequestBroker | None = None
-    proxy_url: str | None = None
+    proxy_url: str | None = None  # what an external tool should use (may exist only inside its sandbox)
+    host_proxy_url: str | None = None  # the proxy as reachable from this process (headless browser)
+    proxy_socket: Path | None = None
     auth: dict[str, AuthMaterial] = field(default_factory=dict)
     wordlist_dir: Path = Path("configs/wordlists")
     notes: list[str] = field(default_factory=list)
@@ -118,8 +121,8 @@ class Adapter(ABC):
             "kind": "external" if isinstance(self, ExternalToolAdapter) else "native",
             "homepage": self.homepage,
             "binary": getattr(self, "binary", None),
-            "pinned_version": getattr(self, "pinned_version", None),
-            "install": getattr(self, "install", None),
+            "pinned_version": pin(self.name).get("version"),
+            "install": {k: v for k, v in pin(self.name).items() if k in ("method", "package")} or None,
             "timeout_seconds": self.timeout,
             "capabilities": {**asdict(c), "default_classification": c.default_classification.value, "active": c.active},
         }
@@ -132,7 +135,9 @@ class NativeAdapter(Adapter):
         return Availability(True, self.version, "builtin")
 
 
-_VERSION = re.compile(r"v?(\d+\.\d+(?:\.\d+)?(?:[-.\w]*)?)")
+# A version must be announced as one ("version 1.2.3", "v1.2.3"); bare dotted numbers in help
+# text are usually IP addresses or Python versions.
+_VERSION = re.compile(r"(?i)(?:\bversion\b[^\d\n]{0,12}|\bv)(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)")
 
 
 class ExternalToolAdapter(Adapter):
@@ -142,8 +147,6 @@ class ExternalToolAdapter(Adapter):
     alt_binaries: tuple[str, ...] = ()
     version_args: tuple[str, ...] = ("--version",)
     identity: str = ""  # substring that must appear in version/help output (guards name collisions)
-    pinned_version: str = ""
-    install: dict[str, str] = {}
     process_limits = ProcessLimits()
 
     def __init_subclass__(cls, **kw: Any) -> None:
@@ -157,26 +160,39 @@ class ExternalToolAdapter(Adapter):
         self._avail: Availability | None = None
 
     async def availability(self) -> Availability:
+        """Find the tool, confirm it is the program we expect, and report its version.
+
+        Candidates are tried in order so that an unrelated program with the same name earlier
+        on PATH does not hide the real one. A binary installed by scripts/install_tools.py
+        reports the locked version; anything else reports what the tool says about itself.
+        """
         if self._avail is not None:
             return self._avail
-        path = None
-        for b in (self.binary, *self.alt_binaries):
-            path = find_binary(b)
-            if path:
-                break
-        if not path:
-            self._avail = Availability(False, reason=f"{self.binary} not found on PATH")
+        from apisec.config.settings import get_settings
+        from apisec.integrations.toolpins import pin
+
+        lock = pin(self.name)
+        local = get_settings().tool_local_dir
+        candidates = list(dict.fromkeys(b for b in (lock.get("binary"), self.binary, *self.alt_binaries) if b))
+        reason = f"{self.binary} not found on PATH"
+        for cand in candidates:
+            path = find_binary(cand)
+            if not path:
+                continue
+            code, out = await capture([path, *self.version_args])
+            if code is None:
+                reason = f"could not run {cand}: {out[:200]}"
+                continue
+            if self.identity and self.identity.lower() not in out.lower():
+                reason = f"a different program named {cand!r} is on PATH (expected {self.title})"
+                continue
+            m = _VERSION.search(out) or re.search(rf"(?i)\b{re.escape(Path(cand).name)}\s+v?(\d+\.\d+(?:\.\d+)?)", out)
+            version, source = (m.group(1) if m else "unknown"), "self-reported"
+            if local and Path(local).name in Path(path).parts and ".tools" in Path(path).parts and lock.get("version"):
+                version, source = str(lock["version"]).lstrip("v"), "lockfile"
+            self._avail = Availability(True, version, path, f"version {source}")
             return self._avail
-        code, out = await capture([path, *self.version_args])
-        if code is None:
-            self._avail = Availability(False, path=path, reason=f"could not run {self.binary}: {out[:200]}")
-        elif self.identity and self.identity.lower() not in out.lower():
-            self._avail = Availability(
-                False, path=path, reason=f"a different program named {self.binary!r} is on PATH (expected {self.title})"
-            )
-        else:
-            m = _VERSION.search(out)
-            self._avail = Availability(True, m.group(1) if m else "unknown", path)
+        self._avail = Availability(False, reason=reason)
         return self._avail
 
     # ---- to implement ----------------------------------------------------------------
@@ -186,6 +202,10 @@ class ExternalToolAdapter(Adapter):
 
     def parse_line(self, line: str, ctx: AdapterContext) -> Iterable[DiscoveryEvent]:
         raise NotImplementedError
+
+    def extra_ro_paths(self, ctx: AdapterContext) -> list[Path]:
+        """Host paths the tool must be able to read inside the sandbox (inputs outside the workdir)."""
+        return [d.path.parent for d in ctx.js_documents[:1]] + [Path(str(p)).resolve() for p in ctx.options.get("paths") or []]
 
     def collect(self, ctx: AdapterContext) -> Iterable[DiscoveryEvent]:
         """Parse files a tool wrote into ctx.workdir after it exits (optional)."""
@@ -199,14 +219,17 @@ class ExternalToolAdapter(Adapter):
 
             raise AdapterUnavailable(avail.reason, adapter=self.name)
         limits = ProcessLimits(**{**asdict(self.process_limits), "timeout": min(self.timeout, self.process_limits.timeout)})
-        proxy = ctx.proxy_url if self.capabilities.scope_enforcement in ("proxy", "proxy_env") else None
+        enforcement = self.capabilities.scope_enforcement
+        proxy = ctx.proxy_url if enforcement in ("proxy", "proxy_env") else None
+        net = "none" if self.capabilities.network == "none" else "proxy" if proxy else "host"
         for argv, stdin in self.invocations(ctx, avail.path):
             ctx.cancel.raise_if_cancelled()
             result = ProcessResult(argv=argv)
             self.last_result = result
             async for line in run_tool(
                 argv, workdir=ctx.workdir, limits=limits, cancel=ctx.cancel, proxy_url=proxy,
-                stdin_data=stdin, result=result, ro_paths=[ctx.wordlist_dir.resolve()],
+                stdin_data=stdin, result=result, ro_paths=[ctx.wordlist_dir.resolve(), *self.extra_ro_paths(ctx)],
+                net=net, proxy_socket=ctx.proxy_socket,
             ):  # fmt: skip
                 if not line.strip():
                     continue

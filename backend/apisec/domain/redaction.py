@@ -36,8 +36,10 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("google_api_key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     (
         "kv_secret",
+        # No leading `[\w-]*` and a bounded suffix: matching stays linear on long unbroken input
+        # (response bodies are target-controlled). The key's prefix is simply left outside the match.
         re.compile(
-            r"(?i)([\"']?[\w-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)[\w-]*[\"']?"
+            r"(?i)((?:password|passwd|secret|token|api[_-]?key|access[_-]?key)[\w-]{0,64}[\"']?"
             r"\s*[:=]\s*)([\"']?)([^\s\"'&,;}{]{4,})(\2)"
         ),
     ),
@@ -164,10 +166,7 @@ class Redactor:
             parts = urlsplit(url)
         except ValueError:
             return self.text(url)
-        query = [
-            (k, REDACTED if self.is_sensitive_key(k) else self.text(v))
-            for k, v in parse_qsl(parts.query, keep_blank_values=True)
-        ]
+        query = [(k, REDACTED if self.is_sensitive_key(k) else self.text(v)) for k, v in parse_qsl(parts.query, keep_blank_values=True)]
         netloc = parts.netloc.split("@")[-1]
         return urlunsplit((parts.scheme, netloc, parts.path, urlencode(query, safe="[]"), ""))
 

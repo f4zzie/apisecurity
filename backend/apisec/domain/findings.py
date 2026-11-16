@@ -40,7 +40,5 @@ def finding_fingerprint(
     identity_context: str = "",
 ) -> str:
     """Deterministic identity of a finding across scans. Volatile data must not enter here."""
-    material = "\x1f".join(
-        [project_id, test_id, method.upper(), host.lower(), path_template, parameter, identity_context]
-    )
+    material = "\x1f".join([project_id, test_id, method.upper(), host.lower(), path_template, parameter, identity_context])
     return hashlib.sha256(material.encode()).hexdigest()

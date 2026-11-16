@@ -61,8 +61,16 @@ def test_evaluate_host_for_tunnels():
 
 @pytest.mark.parametrize(
     "kind,pattern",
-    [("wildcard", "*"), ("wildcard", "*.com"), ("wildcard", "example.com"), ("domain", "exa mple.com"),
-     ("domain", "a/b"), ("cidr", "999.1.1.1/8"), ("url_prefix", "ftp://x/"), ("regex", ".*")],
+    [
+        ("wildcard", "*"),
+        ("wildcard", "*.com"),
+        ("wildcard", "example.com"),
+        ("domain", "exa mple.com"),
+        ("domain", "a/b"),
+        ("cidr", "999.1.1.1/8"),
+        ("url_prefix", "ftp://x/"),
+        ("regex", ".*"),
+    ],
 )
 def test_invalid_rules_rejected(kind, pattern):
     with pytest.raises(ValidationFailed):

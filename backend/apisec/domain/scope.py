@@ -142,9 +142,7 @@ class ScopePolicy:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ScopePolicy:
         rules = tuple(
-            make_rule(
-                r["action"], r["kind"], r["pattern"], r.get("ports") or (), bool(r.get("any_port")), r.get("id")
-            )
+            make_rule(r["action"], r["kind"], r["pattern"], r.get("ports") or (), bool(r.get("any_port")), r.get("id"))
             for r in data.get("rules", [])
         )
         return cls(
@@ -288,12 +286,7 @@ def _rule_matches(
         hit = host_ip is not None and host_ip.version == net.version and host_ip in net
     else:
         p = normalize_url(rule.pattern)
-        hit = (
-            p.scheme == n.scheme
-            and p.host == n.host
-            and p.port == n.port
-            and _path_has_prefix(n.path, p.path)
-        )
+        hit = p.scheme == n.scheme and p.host == n.host and p.port == n.port and _path_has_prefix(n.path, p.path)
     if not hit:
         return False
     if for_exclude:

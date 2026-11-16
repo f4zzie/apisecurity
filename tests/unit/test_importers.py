@@ -61,11 +61,19 @@ def test_openapi_rejects_unsupported(doc):
 
 
 def test_ref_bomb_is_bounded(monkeypatch):
-    schemas = {f"S{i}": {"type": "object", "properties": {f"p{j}": {"$ref": f"#/components/schemas/S{i + 1}"} for j in range(12)}} for i in range(12)}
+    schemas = {
+        f"S{i}": {"type": "object", "properties": {f"p{j}": {"$ref": f"#/components/schemas/S{i + 1}"} for j in range(12)}}
+        for i in range(12)
+    }
     schemas["S12"] = {"type": "string"}
-    doc = {"openapi": "3.0.3", "servers": [{"url": "https://a.example.com"}],
-           "paths": {"/x": {"get": {"responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/S0"}}}}}}}},
-           "components": {"schemas": schemas}}
+    doc = {
+        "openapi": "3.0.3",
+        "servers": [{"url": "https://a.example.com"}],
+        "paths": {
+            "/x": {"get": {"responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/S0"}}}}}}}
+        },
+        "components": {"schemas": schemas},
+    }
     r = import_document("openapi", json.dumps(doc).encode())  # depth cap keeps the fan-out small
     assert r.meta["ref_expansions"] < 5000
     monkeypatch.setattr("apisec.recon.importers.openapi.MAX_REF_EXPANSIONS", 50)
@@ -77,7 +85,9 @@ def test_unsafe_yaml_and_bounds():
     with pytest.raises(UnsafeDocument):
         load_yaml(b"!!python/object/apply:os.system ['touch /tmp/apisec-yaml-pwned']")
     assert not Path("/tmp/apisec-yaml-pwned").exists()
-    bomb = "a: &a [x,x,x,x,x,x,x,x,x]\n" + "".join(f"n{i}: &n{i} [{','.join(['*' + ('a' if i == 0 else f'n{i - 1}')] * 9)}]\n" for i in range(30))
+    bomb = "a: &a [x,x,x,x,x,x,x,x,x]\n" + "".join(
+        f"n{i}: &n{i} [{','.join(['*' + ('a' if i == 0 else f'n{i - 1}')] * 9)}]\n" for i in range(30)
+    )
     with pytest.raises(UnsafeDocument, match="aliases"):
         load_yaml(bomb.encode())
     with pytest.raises(UnsafeDocument, match="nesting"):
@@ -106,7 +116,10 @@ def test_har_preserves_timestamps_and_drops_credentials():
     first = r.events[0]
     assert first.classification is Classification.OBSERVED and first.status_code == 200
     assert first.source_timestamp.isoformat() == "2026-03-01T10:00:00+00:00" and first.auth == ["bearer"]
-    assert {(p.name, p.example_class) for p in first.parameters if p.location.value == "query"} == {("expand", "string"), ("token", "string")}
+    assert {(p.name, p.example_class) for p in first.parameters if p.location.value == "query"} == {
+        ("expand", "string"),
+        ("token", "string"),
+    }
     blob = repr([(e.parameters, e.raw, e.auth) for e in r.events])
     assert "SECRET-HAR-BEARER" not in blob and "SECRET-HAR-PASSWORD" not in blob
     assert {p.name for p in r.events[1].parameters} == {"username", "password"}
@@ -120,7 +133,7 @@ def test_burp_items_issues_and_xxe():
     assert e.source_timestamp is not None and "SECRET-BURP-COOKIE" not in repr(e)
     r = load("burp", "burp-issues.xml")
     assert r.findings[0]["severity"] == "high" and r.findings[0]["url"] == "https://api.example.com/v1/users"
-    with pytest.raises(UnsafeDocument, match="entity|DTD"):
+    with pytest.raises(UnsafeDocument, match=r"entity|DTD"):
         load("burp", "xxe.xml")
 
 
@@ -141,8 +154,15 @@ def test_graphql_and_proto():
     assert r.meta == {"format": "sdl", "query": 2, "mutation": 1, "subscription": 0}
     orders = next(e for e in r.events if e.raw["graphql_field"] == "orders")
     assert [p.name for p in orders.parameters] == ["first", "after"] and orders.api_type.value == "graphql"
-    intro = {"data": {"__schema": {"queryType": {"name": "Q"}, "mutationType": None, "types": [
-        {"name": "Q", "fields": [{"name": "me", "args": [{"name": "full"}]}]}]}}}
+    intro = {
+        "data": {
+            "__schema": {
+                "queryType": {"name": "Q"},
+                "mutationType": None,
+                "types": [{"name": "Q", "fields": [{"name": "me", "args": [{"name": "full"}]}]}],
+            }
+        }
+    }
     r = import_document("graphql", json.dumps(intro).encode(), base_url="https://api.example.com/graphql")
     assert r.meta["format"] == "introspection" and r.events[0].raw["graphql_field"] == "me"
     r = load("grpc", "service.proto", base_url="https://grpc.example.com")
