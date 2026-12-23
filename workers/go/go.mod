@@ -1,7 +1,7 @@
 module apisec/workers
 
-go 1.26.0
+go 1.26.12
 
-require golang.org/x/net v0.62.0
+require golang.org/x/net v0.65.0
 
-require golang.org/x/text v0.43.0 // indirect
+require golang.org/x/text v0.45.0 // indirect

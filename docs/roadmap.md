@@ -71,5 +71,6 @@ An HTTP status alone never proves a finding. Severity and confidence stay separa
 
 - GitHub Actions pinned to commit SHAs; Docker base images and Compose images pinned by digest.
 - CI fails on known advisories: `pip-audit` on the locked Python dependencies, `govulncheck` on the Go worker, `npm audit` on the dashboard. One Pillow advisory with no fixed release is ignored with a written reason in the workflow.
+- The first `govulncheck` run found reachable advisories in `golang.org/x/net` v0.62.0 (fixed in v0.64.0) and in the Go 1.26.0 standard library `net/http` (fixed in 1.26.12), reached from the probe client, the contract emitter and `scope.NormalizeHost`. The worker now needs Go 1.26.12 and uses `x/net` v0.65.0; the pinned `golang:1.26-alpine` image is 1.26.12.
 - Dependabot proposes weekly updates for Actions, Docker, Compose, uv, Go modules and npm.
 - Gitleaks over the full history and Semgrep secrets rules block a merge.

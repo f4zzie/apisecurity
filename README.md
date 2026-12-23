@@ -82,7 +82,7 @@ testing.*
 
 ## Quick start
 
-Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), Go 1.26+, and Node.js 24+.
+Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), Go 1.26.12+, and Node.js 24+.
 Docker is optional and is only needed for the Compose deployment.
 
 ```bash
