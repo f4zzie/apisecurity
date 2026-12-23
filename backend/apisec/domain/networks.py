@@ -51,6 +51,10 @@ ALWAYS_BLOCKED: list[tuple[str, str]] = [
     ("169.254.170.2/32", "cloud_metadata"),
     ("100.100.100.200/32", "cloud_metadata"),
     ("fd00:ec2::254/128", "cloud_metadata"),
+    # Azure WireServer: a public address that Azure VMs use for host agent, DHCP and health
+    # traffic. It is never a legitimate scan target and the generic special-purpose list cannot
+    # catch it, so it is blocked explicitly.
+    ("168.63.129.16/32", "cloud_metadata"),
 ]
 
 _BLOCKED = [(ipaddress.ip_network(n), c) for n, c in BLOCKED_NETWORKS]

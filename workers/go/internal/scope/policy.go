@@ -46,6 +46,8 @@ var blockedNetworks = mustNets([][2]string{
 var alwaysBlocked = mustNets([][2]string{
 	{"169.254.169.254/32", "cloud_metadata"}, {"169.254.170.2/32", "cloud_metadata"},
 	{"100.100.100.200/32", "cloud_metadata"}, {"fd00:ec2::254/128", "cloud_metadata"},
+	// Azure WireServer: public, but never a legitimate target (mirrors domain/networks.py).
+	{"168.63.129.16/32", "cloud_metadata"},
 })
 
 var numericish = regexp.MustCompile(`(?i)^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$`)
