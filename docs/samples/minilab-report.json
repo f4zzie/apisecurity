@@ -1,0 +1,1456 @@
+{
+  "report_schema_version": "1.0",
+  "generated_at": "2026-12-23T17:58:22.438710+00:00",
+  "generator": {
+    "name": "APIsec",
+    "version": "0.1.0"
+  },
+  "security_testing": {
+    "implemented": false,
+    "status": "not_implemented",
+    "run": false,
+    "statement": "Security testing: NOT IMPLEMENTED / NOT RUN.",
+    "detail": "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target.",
+    "contract_version": "1.0",
+    "test_cases_available": 0
+  },
+  "project": {
+    "id": "b1379f5d-30e8-461f-97de-e94b91822fd5",
+    "name": "Minilab sample",
+    "slug": "minilab",
+    "authorization_acknowledged_by": "cli",
+    "authorization_acknowledged_at": "2026-12-23T17:58:20.238882+00:00",
+    "authorization_statement": "Loopback minilab started by generate_sample_reports.py; owned by this repository."
+  },
+  "scan": {
+    "id": "9f2f9c53-0910-46ff-a631-a5a0b4c574c6",
+    "profile": "standard",
+    "status": "completed",
+    "started_at": "2026-12-23T17:58:20.975579+00:00",
+    "finished_at": "2026-12-23T17:58:22.355388+00:00",
+    "requested_by": "cli",
+    "stages": {
+      "scope_validation": "completed",
+      "passive_discovery": "completed",
+      "spec_import": "completed",
+      "proxy_import": "skipped",
+      "active_discovery": "completed",
+      "js_analysis": "completed",
+      "normalization": "completed",
+      "validation": "completed",
+      "test_planning": "skipped",
+      "security_testing": "skipped",
+      "triage": "skipped",
+      "coverage": "completed",
+      "reporting": "skipped"
+    },
+    "error": "",
+    "trace_id": "721f4af799824f05f7014c975f6722bb"
+  },
+  "reproducibility": {
+    "config_hash": "57fa2c6f5cff0d17d1754be121327b96da3e98309cbc835b2bbb95120b2d385b",
+    "config_version": 1,
+    "apisec_version": "0.1.0",
+    "tool_versions": {
+      "dns": {
+        "available": true,
+        "version": "builtin"
+      },
+      "gau": {
+        "available": false,
+        "version": ""
+      },
+      "waybackurls": {
+        "available": false,
+        "version": ""
+      },
+      "subfinder": {
+        "available": false,
+        "version": ""
+      },
+      "paramspider": {
+        "available": false,
+        "version": ""
+      },
+      "apisec-crawler": {
+        "available": true,
+        "version": "builtin"
+      },
+      "go-crawler": {
+        "available": true,
+        "version": "0.1.0"
+      },
+      "go-probe": {
+        "available": true,
+        "version": "0.1.0"
+      },
+      "katana": {
+        "available": false,
+        "version": ""
+      },
+      "hakrawler": {
+        "available": false,
+        "version": ""
+      },
+      "gospider": {
+        "available": false,
+        "version": ""
+      },
+      "httpx": {
+        "available": false,
+        "version": ""
+      },
+      "apisec-js": {
+        "available": true,
+        "version": "builtin"
+      }
+    },
+    "limits": {
+      "global_concurrency": 10,
+      "per_host_concurrency": 4,
+      "global_rps": 300,
+      "per_host_rps": 300,
+      "total_requests": 3000,
+      "crawl_depth": 3,
+      "max_response_bytes": 2097152,
+      "connect_timeout": 5.0,
+      "read_timeout": 15.0,
+      "total_timeout": 30.0,
+      "max_retries": 2,
+      "backoff_base": 0.5,
+      "backoff_max": 10.0,
+      "max_retry_after": 30.0,
+      "max_redirects": 5,
+      "max_consecutive_errors_per_host": 10,
+      "max_rate_limited_per_host": 5,
+      "allow_state_changing": false,
+      "allow_post_reads": false,
+      "scan_timeout_seconds": 3600
+    },
+    "adapters_selected": [
+      "dns",
+      "gau",
+      "waybackurls",
+      "subfinder",
+      "paramspider",
+      "apisec-crawler",
+      "go-crawler",
+      "go-probe",
+      "katana",
+      "hakrawler",
+      "gospider",
+      "httpx",
+      "apisec-js"
+    ]
+  },
+  "scope": {
+    "include": [
+      {
+        "id": "7fc18a07-9c32-48d2-8551-a9e59441fc42",
+        "action": "include",
+        "kind": "cidr",
+        "pattern": "127.0.0.1/32",
+        "ports": [
+          51993
+        ],
+        "any_port": false
+      }
+    ],
+    "exclude": [],
+    "allow_private_cidrs": [
+      "127.0.0.1/32"
+    ],
+    "targets": [
+      "http://127.0.0.1:51993/"
+    ]
+  },
+  "adapters": [
+    {
+      "adapter": "dns",
+      "stage": "passive_discovery",
+      "status": "completed",
+      "version": "builtin",
+      "events": 0,
+      "duration_ms": 10,
+      "error": "",
+      "detail": {}
+    },
+    {
+      "adapter": "gau",
+      "stage": "passive_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 2,
+      "error": "gau not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "waybackurls",
+      "stage": "passive_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "waybackurls not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "subfinder",
+      "stage": "passive_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "subfinder not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "paramspider",
+      "stage": "passive_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "paramspider not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "openapi",
+      "stage": "spec_import",
+      "status": "completed",
+      "version": "",
+      "events": 5,
+      "duration_ms": 0,
+      "error": "",
+      "detail": {
+        "spec_version": "3.1",
+        "title": "Lab API",
+        "api_version": "1.2.0",
+        "declared_servers": [
+          "https://api.example.com/v1",
+          "https://staging.internal.example.net/v1",
+          "https://eu.example.com"
+        ],
+        "bases_used": [
+          "http://127.0.0.1:51993"
+        ],
+        "operations": 5,
+        "security_schemes": {
+          "bearer": "[REDACTED]"
+        },
+        "ref_expansions": 6,
+        "remote_refs": [
+          "https://evil.invalid/schema.json#/X"
+        ],
+        "warnings": [
+          "1 remote $ref(s) were NOT resolved (remote resolution is disabled): https://evil.invalid/schema.json#/X"
+        ],
+        "out_of_scope": 0
+      }
+    },
+    {
+      "adapter": "apisec-crawler",
+      "stage": "active_discovery",
+      "status": "completed",
+      "version": "builtin",
+      "events": 8,
+      "duration_ms": 148,
+      "error": "",
+      "detail": {}
+    },
+    {
+      "adapter": "go-crawler",
+      "stage": "active_discovery",
+      "status": "completed",
+      "version": "0.1.0",
+      "events": 7,
+      "duration_ms": 266,
+      "error": "",
+      "detail": {
+        "notes": [
+          "go-crawler: blocked not_in_scope http://out-of-scope.invalid/x"
+        ]
+      }
+    },
+    {
+      "adapter": "go-probe",
+      "stage": "active_discovery",
+      "status": "completed",
+      "version": "0.1.0",
+      "events": 1,
+      "duration_ms": 42,
+      "error": "",
+      "detail": {}
+    },
+    {
+      "adapter": "katana",
+      "stage": "active_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "katana not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "hakrawler",
+      "stage": "active_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "hakrawler not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "gospider",
+      "stage": "active_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 1,
+      "error": "gospider not found on PATH",
+      "detail": {}
+    },
+    {
+      "adapter": "httpx",
+      "stage": "active_discovery",
+      "status": "unavailable",
+      "version": "",
+      "events": 0,
+      "duration_ms": 2,
+      "error": "a different program named 'httpx' is on PATH (expected ProjectDiscovery httpx)",
+      "detail": {}
+    },
+    {
+      "adapter": "apisec-js",
+      "stage": "js_analysis",
+      "status": "completed",
+      "version": "builtin",
+      "events": 10,
+      "duration_ms": 42,
+      "error": "",
+      "detail": {}
+    }
+  ],
+  "imports": [
+    {
+      "name": "petstore-3.1.yaml",
+      "kind": "openapi",
+      "sha256": "b310d787b531db8b9089d6e632a4b96c5ce47c3b7ddf6e3064eccae3b86a6dfd",
+      "size": 1859,
+      "used_by_this_scan": true
+    }
+  ],
+  "assets": [
+    {
+      "host": "127.0.0.1",
+      "port": 51993,
+      "scheme": "http",
+      "ips": [],
+      "sources": [
+        "apisec-crawler",
+        "apisec-js",
+        "go-crawler",
+        "go-probe",
+        "openapi"
+      ],
+      "in_scope": true,
+      "first_seen": "2026-12-23T17:58:21.324173+00:00",
+      "last_seen": "2026-12-23T17:58:22.141869+00:00"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "44b1335d-697c-42d7-b792-da9deab3fe6d",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/",
+      "original_url": "http://127.0.0.1:51993/",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 3 independent sources (+0.10)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler",
+        "go-probe"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "text/html"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "text/html",
+        "length": 248,
+        "body_sha256": "753fa7938019809d9f89aea428c5ed7c5f460959506ced25e21018bd2da1ddd9",
+        "normalized_hash": "753fa7938019809d",
+        "checked_at": "2026-12-23T17:58:22.195408+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.7
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.494178+00:00",
+      "last_seen": "2026-12-23T17:58:21.837326+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "0ffa68ca-72cb-4dc5-9584-8f3b80fb3b12",
+      "method": "GET",
+      "method_assumed": true,
+      "canonical_url": "http://127.0.0.1:51993/api/v1",
+      "original_url": "http://127.0.0.1:51993/api/v1",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.206327+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 4.0
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.153087+00:00",
+      "last_seen": "2026-12-23T17:58:22.153087+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "a1ffa7dd-0d76-4f94-ae25-d72d891e8243",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/health",
+      "original_url": "http://127.0.0.1:51993/api/v1/health",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/health",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 2 independent sources (+0.05)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "application/json",
+        "length": 15,
+        "body_sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+        "normalized_hash": "a29ee2b15c494311",
+        "checked_at": "2026-12-23T17:58:22.212181+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.5
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.500063+00:00",
+      "last_seen": "2026-12-23T17:58:21.781687+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "697bccc9-1be1-4e90-964e-1168cd8bb737",
+      "method": "GET",
+      "method_assumed": true,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/internal/metrics",
+      "original_url": "http://127.0.0.1:51993/api/v1/internal/metrics",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/internal/metrics",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.216695+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.5
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.162314+00:00",
+      "last_seen": "2026-12-23T17:58:22.162314+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "4d8c8326-08e3-42cf-8dc8-45d0ce9b33fb",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/items",
+      "original_url": "http://127.0.0.1:51993/api/v1/items?limit=5",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/items",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 3 independent sources (+0.10)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "apisec-js",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "application/json",
+        "length": 272,
+        "body_sha256": "cd73e4467f55c9c29bd2e76c9cd2a0af869b38e8acb8191d477425a63cdd8e80",
+        "normalized_hash": "cd73e4467f55c9c2",
+        "checked_at": "2026-12-23T17:58:22.221704+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.0
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.507697+00:00",
+      "last_seen": "2026-12-23T17:58:22.149935+00:00",
+      "parameters": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "type": null,
+          "value_classes": [
+            "empty",
+            "integer"
+          ],
+          "sources": [
+            "apisec-crawler",
+            "apisec-js",
+            "go-crawler"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "68f92487-f6aa-41f4-98a0-555c0ff92742",
+      "method": "GET",
+      "method_assumed": true,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/login",
+      "original_url": "http://127.0.0.1:51993/api/v1/login",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/login",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "method_not_allowed",
+      "confidence": 0.4,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "not validated against the live target"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 405,
+        "content_type": "application/json",
+        "length": 31,
+        "body_sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+        "normalized_hash": "83c09ba9a8daedb1",
+        "checked_at": "2026-12-23T17:58:22.227435+00:00",
+        "reason": "HTTP 405: path exists, this method is not accepted",
+        "identity": null,
+        "elapsed_ms": 2.4
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.160064+00:00",
+      "last_seen": "2026-12-23T17:58:22.160064+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "1b272baa-eeea-45f4-b5fe-bc428abcb32f",
+      "method": "POST",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/login",
+      "original_url": "http://127.0.0.1:51993/api/v1/login",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/login",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "unvalidated",
+      "confidence": 0.4,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "not validated against the live target"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "reason": "POST is not probed during validation",
+        "checked_at": "2026-12-23T17:58:22.223301+00:00"
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.147627+00:00",
+      "last_seen": "2026-12-23T17:58:22.147627+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "fe699246-5fa9-4a65-b582-75e7fd155d90",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/orders/",
+      "original_url": "http://127.0.0.1:51993/api/v1/orders/",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/orders/",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.230874+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.3
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.145007+00:00",
+      "last_seen": "2026-12-23T17:58:22.158004+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "1a6428df-5f1d-4475-a932-7ea1933a3cc8",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/search",
+      "original_url": "http://127.0.0.1:51993/api/v1/search",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/search",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 2 independent sources (+0.05)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "application/json",
+        "length": 21,
+        "body_sha256": "d42db13b5a759ed3ba36d7a9f6f684c8781a4507b59489656083bc5cad0898c8",
+        "normalized_hash": "d42db13b5a759ed3",
+        "checked_at": "2026-12-23T17:58:22.235162+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.1
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.497190+00:00",
+      "last_seen": "2026-12-23T17:58:21.779713+00:00",
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "type": null,
+          "value_classes": [],
+          "sources": [
+            "apisec-crawler",
+            "go-crawler"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "98538edf-da83-48ab-bc59-8c55f2556980",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/api/v1/users/1",
+      "original_url": "http://127.0.0.1:51993/api/v1/users/1",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/api/v1/users/1",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "auth_required",
+      "confidence": 0.9,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 2 independent sources (+0.05)",
+        "target demanded authentication for this route"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [
+        "observed:required"
+      ],
+      "response_fingerprints": {
+        "status": 401,
+        "content_type": "application/json",
+        "length": 36,
+        "body_sha256": "ab8fc6cf92b3c2ec0e49303b46c9c71d50f00f2139868b728f95363d1d5f054c",
+        "normalized_hash": "ab8fc6cf92b3c2ec",
+        "checked_at": "2026-12-23T17:58:22.239604+00:00",
+        "reason": "HTTP 401",
+        "identity": null,
+        "elapsed_ms": 2.7
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.510506+00:00",
+      "last_seen": "2026-12-23T17:58:21.786860+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "0eff155d-570c-4b89-a07e-3e7805a2ac28",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/docs-page",
+      "original_url": "http://127.0.0.1:51993/docs-page?tab=1",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/docs-page",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 2 independent sources (+0.05)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "text/html"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "text/html",
+        "length": 85,
+        "body_sha256": "4144b71b0b3db7c5f3552af54fc192bfa0eae5a5efbb4c224beb6f5a1d4c3363",
+        "normalized_hash": "4144b71b0b3db7c5",
+        "checked_at": "2026-12-23T17:58:22.244972+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.1
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.502253+00:00",
+      "last_seen": "2026-12-23T17:58:21.782863+00:00",
+      "parameters": [
+        {
+          "name": "tab",
+          "in": "query",
+          "required": false,
+          "type": null,
+          "value_classes": [
+            "integer"
+          ],
+          "sources": [
+            "apisec-crawler",
+            "go-crawler"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "b51665f7-ee1f-42c6-9161-07d843dc2fe4",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/external",
+      "original_url": "http://127.0.0.1:51993/external",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/external",
+      "template_evidence": "none",
+      "api_type": "rest",
+      "classification": "spec_defined",
+      "source_classification": "spec_defined",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: spec_defined (base 0.70)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "openapi"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [
+        "bearer:http:bearer"
+      ],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.251393+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.5
+      },
+      "spec_ref": "openapi#/paths/~1external/get",
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.352453+00:00",
+      "last_seen": "2026-12-23T17:58:21.352453+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "0a467bfe-614e-4ed8-b6f4-6cbf7395a310",
+      "method": "GET",
+      "method_assumed": true,
+      "canonical_url": "http://127.0.0.1:51993/graphql",
+      "original_url": "http://127.0.0.1:51993/graphql",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/graphql",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "method_not_allowed",
+      "confidence": 0.4,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "not validated against the live target"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 405,
+        "content_type": "application/json",
+        "length": 31,
+        "body_sha256": "83c09ba9a8daedb136f90b17a294caa90ad471a016e430df6e229acb5a81e100",
+        "normalized_hash": "83c09ba9a8daedb1",
+        "checked_at": "2026-12-23T17:58:22.255951+00:00",
+        "reason": "HTTP 405: path exists, this method is not accepted",
+        "identity": null,
+        "elapsed_ms": 2.4
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.164296+00:00",
+      "last_seen": "2026-12-23T17:58:22.164296+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "73487346-108e-415f-b39c-b5aaa7541999",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/static/app.js",
+      "original_url": "http://127.0.0.1:51993/static/app.js",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/static/app.js",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "validated",
+      "source_classification": "observed",
+      "validation_state": "live",
+      "confidence": 0.95,
+      "confidence_factors": [
+        "strongest evidence: observed (base 0.85)",
+        "corroborated by 2 independent sources (+0.05)",
+        "validated: target returned a distinguishable response"
+      ],
+      "sources": [
+        "apisec-crawler",
+        "go-crawler"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/javascript"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 200,
+        "content_type": "application/javascript",
+        "length": 301,
+        "body_sha256": "78f3fa1b0e61133cf20f2d7247979b0ebed2d8222013dc8a3e991e0a22ccdb28",
+        "normalized_hash": "78f3fa1b0e61133c",
+        "checked_at": "2026-12-23T17:58:22.264162+00:00",
+        "reason": "HTTP 200",
+        "identity": null,
+        "elapsed_ms": 3.8
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.505353+00:00",
+      "last_seen": "2026-12-23T17:58:21.784340+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": true
+    },
+    {
+      "id": "96c16b8f-cbf4-4854-b6cc-46775e925aa1",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/tree",
+      "original_url": "http://127.0.0.1:51993/tree",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/tree",
+      "template_evidence": "none",
+      "api_type": "rest",
+      "classification": "spec_defined",
+      "source_classification": "spec_defined",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: spec_defined (base 0.70)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "openapi"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [
+        "bearer:http:bearer"
+      ],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.268510+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.7
+      },
+      "spec_ref": "openapi#/paths/~1tree/get",
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.349066+00:00",
+      "last_seen": "2026-12-23T17:58:21.349066+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "3771df3f-16bd-44ab-a3e2-33a0e5100fdd",
+      "method": "POST",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/users",
+      "original_url": "http://127.0.0.1:51993/users",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/users",
+      "template_evidence": "none",
+      "api_type": "rest",
+      "classification": "spec_defined",
+      "source_classification": "spec_defined",
+      "validation_state": "unvalidated",
+      "confidence": 0.7,
+      "confidence_factors": [
+        "strongest evidence: spec_defined (base 0.70)",
+        "not validated against the live target"
+      ],
+      "sources": [
+        "openapi"
+      ],
+      "request_content_types": [
+        "application/json"
+      ],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [
+        "none"
+      ],
+      "response_fingerprints": {
+        "reason": "POST is not probed during validation",
+        "checked_at": "2026-12-23T17:58:22.269601+00:00"
+      },
+      "spec_ref": "openapi#/paths/~1users/post",
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.343061+00:00",
+      "last_seen": "2026-12-23T17:58:21.343061+00:00",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "body",
+          "required": true,
+          "type": "string",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "required": false,
+          "type": "string:email",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "4cf65771-7cfd-4fbd-b51e-ea2b6dbd2a73",
+      "method": "GET",
+      "method_assumed": true,
+      "canonical_url": "http://127.0.0.1:51993/users/",
+      "original_url": "http://127.0.0.1:51993/users/",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/users/",
+      "template_evidence": "none",
+      "api_type": "unknown",
+      "classification": "javascript_reference",
+      "source_classification": "javascript_reference",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: javascript_reference (base 0.40)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "apisec-js"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.276045+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.6
+      },
+      "spec_ref": null,
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:22.155501+00:00",
+      "last_seen": "2026-12-23T17:58:22.155501+00:00",
+      "parameters": [],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "9ccfc572-e1c8-4b09-9d2b-f296316b37e3",
+      "method": "DELETE",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/users/{userId}",
+      "original_url": "http://127.0.0.1:51993/users/{userId}",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/users/{userId}",
+      "template_evidence": "spec",
+      "api_type": "rest",
+      "classification": "spec_defined",
+      "source_classification": "spec_defined",
+      "validation_state": "unvalidated",
+      "confidence": 0.7,
+      "confidence_factors": [
+        "strongest evidence: spec_defined (base 0.70)",
+        "not validated against the live target"
+      ],
+      "sources": [
+        "openapi"
+      ],
+      "request_content_types": [],
+      "response_content_types": [],
+      "auth_requirements": [
+        "bearer:http:bearer"
+      ],
+      "response_fingerprints": {
+        "reason": "DELETE is not probed during validation",
+        "checked_at": "2026-12-23T17:58:22.281083+00:00"
+      },
+      "spec_ref": "openapi#/paths/~1users~1{userId}/delete",
+      "deprecated": true,
+      "first_seen": "2026-12-23T17:58:21.338052+00:00",
+      "last_seen": "2026-12-23T17:58:21.338052+00:00",
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "type": "integer:int64",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": false
+    },
+    {
+      "id": "973cd27d-9771-4b75-8f8e-5d8040b88aef",
+      "method": "GET",
+      "method_assumed": false,
+      "canonical_url": "http://127.0.0.1:51993/users/{userId}",
+      "original_url": "http://127.0.0.1:51993/users/{userId}",
+      "host": "127.0.0.1",
+      "port": 51993,
+      "path_template": "/users/{userId}",
+      "template_evidence": "spec",
+      "api_type": "rest",
+      "classification": "spec_defined",
+      "source_classification": "spec_defined",
+      "validation_state": "not_found",
+      "confidence": 0.15,
+      "confidence_factors": [
+        "strongest evidence: spec_defined (base 0.70)",
+        "validation returned not-found (capped at 0.15)"
+      ],
+      "sources": [
+        "openapi"
+      ],
+      "request_content_types": [],
+      "response_content_types": [
+        "application/json"
+      ],
+      "auth_requirements": [
+        "bearer:http:bearer"
+      ],
+      "response_fingerprints": {
+        "status": 404,
+        "content_type": "application/json",
+        "length": 22,
+        "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+        "normalized_hash": "37ec4665a8102d11",
+        "checked_at": "2026-12-23T17:58:22.279764+00:00",
+        "reason": "HTTP 404",
+        "identity": null,
+        "elapsed_ms": 2.2
+      },
+      "spec_ref": "openapi#/paths/~1users~1{userId}/get",
+      "deprecated": false,
+      "first_seen": "2026-12-23T17:58:21.326468+00:00",
+      "last_seen": "2026-12-23T17:58:21.326468+00:00",
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "type": "integer:int64",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        },
+        {
+          "name": "expand",
+          "in": "query",
+          "required": false,
+          "type": "string",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        },
+        {
+          "name": "X-Trace-Id",
+          "in": "header",
+          "required": false,
+          "type": "string",
+          "value_classes": [],
+          "sources": [
+            "openapi"
+          ]
+        }
+      ],
+      "observed_in_this_scan": true,
+      "validated": false
+    }
+  ],
+  "summary": {
+    "endpoints_discovered": 19,
+    "endpoints_validated": 7,
+    "endpoints_unvalidated": 12,
+    "endpoints_from_imports_only": 5,
+    "assets": 1,
+    "confirmed_security_findings": null,
+    "confirmed_security_findings_note": "Not applicable: no security tests were run."
+  },
+  "coverage": {
+    "assets_discovered": 1,
+    "endpoints_total": 19,
+    "endpoints_by_method": {
+      "DELETE": 1,
+      "GET": 16,
+      "POST": 2
+    },
+    "endpoints_by_classification": {
+      "spec_defined": 5,
+      "observed": 7,
+      "javascript_reference": 7
+    },
+    "endpoints_by_validation_state": {
+      "not_found": 7,
+      "unvalidated": 3,
+      "live": 6,
+      "auth_required": 1,
+      "method_not_allowed": 2
+    },
+    "source_contribution": {
+      "apisec-js": 8,
+      "go-crawler": 7,
+      "apisec-crawler": 7,
+      "openapi": 5,
+      "go-probe": 1
+    },
+    "unique_endpoints_per_source": {
+      "apisec-js": 7,
+      "openapi": 5
+    },
+    "endpoints_validated": 7,
+    "endpoints_tested": 0,
+    "endpoints_tested_pct_of_validated": 0.0,
+    "tests": {
+      "applicable": 0,
+      "passed": 0,
+      "not_applicable": 0,
+      "skipped": 0,
+      "inconclusive": 0,
+      "errors": 0
+    },
+    "findings": {
+      "confirmed": 0,
+      "candidates": 0
+    },
+    "auth_contexts": {
+      "configured": [],
+      "exercised": []
+    },
+    "owasp_categories": {},
+    "adapter_failures": {},
+    "adapters_unavailable": [
+      "gau",
+      "gospider",
+      "hakrawler",
+      "httpx",
+      "katana",
+      "paramspider",
+      "subfinder",
+      "waybackurls"
+    ],
+    "request_budget": {
+      "used": 34,
+      "limit": 3000
+    },
+    "limitations": [
+      "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target.",
+      "openapi: 1 remote $ref(s) were NOT resolved (remote resolution is disabled): https://evil.invalid/schema.json#/X",
+      "Adapters unavailable (tool not installed): gau, gospider, hakrawler, httpx, katana, paramspider, subfinder, waybackurls",
+      "12 endpoint(s) were never validated against the live target."
+    ]
+  },
+  "limitations": [
+    "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target.",
+    "openapi: 1 remote $ref(s) were NOT resolved (remote resolution is disabled): https://evil.invalid/schema.json#/X"
+  ],
+  "stats": {
+    "validation": {
+      "live": 6,
+      "not_found": 7,
+      "unvalidated": 3,
+      "method_not_allowed": 2,
+      "auth_required": 1
+    },
+    "requests_used": 34,
+    "requests_blocked": 1,
+    "request_budget": 3000,
+    "by_purpose": {
+      "crawl": 6,
+      "go-crawler": 6,
+      "go-probe": 1,
+      "js-download": 1,
+      "validation:baseline": 4,
+      "validation": 16
+    }
+  }
+}
