@@ -81,6 +81,35 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  dependencies:
+    name: Dependency advisories (pip-audit, govulncheck, npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - name: Python (locked runtime and dev dependencies)
+        # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath overflow) has no fixed release yet. Pillow
+        # comes in only through fpdf2 for report images, and APIsec never calls ImageMath.
+        # Remove the ignore once a fixed Pillow ships; Dependabot will propose it.
+        run: |
+          uv export --frozen --all-extras --no-hashes --no-emit-project -o requirements-audit.txt
+          uvx --from pip-audit==2.10.1 pip-audit -r requirements-audit.txt --no-deps --disable-pip \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: workers/go/go.mod
+          cache-dependency-path: workers/go/go.sum
+      - name: Go (reachable vulnerabilities only)
+        working-directory: workers/go
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Dashboard (all dependencies, development tools included)
+        working-directory: dashboard
+        run: npm audit --audit-level=low
+
   secrets:
     name: Secret scan (Gitleaks)
     runs-on: ubuntu-24.04

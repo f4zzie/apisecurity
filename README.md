@@ -152,6 +152,8 @@ validation, `3` not found, `4` scope/authorisation/policy refusal, `5` failed, `
 | [docs/developer-guide.md](docs/developer-guide.md) | setup, tests, adding adapters, schema and contract changes |
 | [docs/integrations/verification-matrix.md](docs/integrations/verification-matrix.md) | every adapter with its real verification status |
 | [docs/research-and-ai.md](docs/research-and-ai.md) | research ingestion and AI assistance: what exists, controls, limits |
+| [docs/roadmap.md](docs/roadmap.md) | what is implemented, partly there and planned, including the BOLA/BFLA plan |
+| [docs/samples/](docs/samples/README.md) | real reports from a scan of the bundled lab (HTML, JSON, CSV, SARIF) |
 | [docs/future-security-testing.md](docs/future-security-testing.md) | how testing can be added later without changing inventory contracts |
 | [docs/api/reference.md](docs/api/reference.md), [docs/cli-reference.md](docs/cli-reference.md) | generated from the code |
 
@@ -209,7 +211,10 @@ Implemented and covered by automated tests:
 - Reports for inventory and coverage in HTML, JSON, CSV, SARIF and PDF.
 - Dashboard: projects, targets and scope with preview, scan launch and live progress, endpoint
   inventory with provenance, integration health, coverage, limitations, report downloads, team.
-- Docker Compose stack with non-root, read-only, capability-dropped containers.
+- Docker Compose stack with non-root, read-only, capability-dropped containers, and every base
+  image pinned by digest.
+- CI that fails on known dependency advisories (pip-audit, govulncheck, npm audit), on secrets
+  (Gitleaks, Semgrep) and on lint, type or test failures.
 - Research ingestion (GitHub advisories, local exports) and an AI provider layer with two
   metadata-only tasks whose output is stored as a suggestion (API and CLI only; no dashboard page).
 
