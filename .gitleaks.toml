@@ -11,3 +11,8 @@ useDefault = true
 [[allowlists]]
 description = "Fake credentials in the redaction test suite"
 paths = ['''tests/unit/test_redaction_findings\.py$''']
+
+[[allowlists]]
+description = "False positive: a variable named key passed to the request broker"
+regexTarget = "line"
+regexes = ['''ctx\.broker\.get\(key, purpose=''']

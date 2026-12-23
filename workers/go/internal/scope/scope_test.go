@@ -89,3 +89,25 @@ func TestPolicyFailsClosed(t *testing.T) {
 		t.Fatal("empty policy must deny")
 	}
 }
+
+func TestAzureWireServerAlwaysBlocked(t *testing.T) {
+	// 168.63.129.16 is a public address, so only the always-blocked list can refuse it,
+	// even when an operator includes its /24 explicitly.
+	p, err := New(contracts.Scope{Rules: []contracts.Rule{{ID: "r1", Action: "include", Kind: "cidr", Pattern: "168.63.129.0/24", AnyPort: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []string{"http://168.63.129.16/", "http://168.63.129.16:32526/vmSettings"} {
+		if d := p.EvaluateURL(u); d.Allowed || d.Reason != "blocked_address" {
+			t.Errorf("%s: got (%v,%s) want blocked_address", u, d.Allowed, d.Reason)
+		}
+	}
+	for _, ip := range []string{"168.63.129.16", "::ffff:168.63.129.16"} {
+		if d := p.EvaluateIP(netip.MustParseAddr(ip)); d.Allowed {
+			t.Errorf("ip %s: must be blocked", ip)
+		}
+	}
+	if d := p.EvaluateURL("http://168.63.129.17/"); !d.Allowed {
+		t.Errorf("neighbouring address must stay allowed, got %s", d.Reason)
+	}
+}
