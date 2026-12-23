@@ -13,6 +13,7 @@ from apisec.application import services as svc
 from apisec.config.settings import get_settings
 from apisec.domain.errors import NotFound, ValidationFailed
 from apisec.infrastructure.db import models as m
+from apisec_api import disposition
 from apisec_api.deps import Admin, Analyst, CurrentActor, Db, Owner, Viewer, parse_uuid, scan_in_project
 from apisec_api.schemas import (
     AuthContextIn,
@@ -306,7 +307,7 @@ def download_report(project: Viewer, artifact_id: str, s: Db, actor: CurrentActo
         raise NotFound("report not found")
     data = svc.read_artifact(s, art, actor.email)
     return Response(data, media_type=art.content_type, headers={
-        "Content-Disposition": f'attachment; filename="{art.name}"', "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": disposition.attachment(art.name), "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'", "Cache-Control": "no-store",
     })  # fmt: skip
 

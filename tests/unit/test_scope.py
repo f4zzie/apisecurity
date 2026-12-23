@@ -51,6 +51,16 @@ def test_metadata_blocked_even_when_range_is_allow_listed():
     assert not p.evaluate_ip("169.254.169.254").allowed
 
 
+def test_azure_wireserver_blocked_even_when_explicitly_included():
+    # 168.63.129.16 is a public address, so only the always-blocked list can refuse it.
+    p = ScopePolicy(rules=(make_rule("include", "cidr", "168.63.129.0/24", any_port=True),))
+    for url in ("http://168.63.129.16/", "http://168.63.129.16:32526/vmSettings"):
+        d = p.evaluate_url(url)
+        assert not d.allowed and d.reason == "blocked_address", (url, d)
+    assert not p.evaluate_ip("168.63.129.16").allowed
+    assert p.evaluate_url("http://168.63.129.17/").allowed
+
+
 def test_evaluate_host_for_tunnels():
     assert POLICY.evaluate_host("api.example.com", 443).allowed
     assert POLICY.evaluate_host("partner.example.org", 443).allowed

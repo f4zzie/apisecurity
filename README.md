@@ -1,5 +1,10 @@
 # APIsec
 
+[![CI](https://github.com/f4zzie/apisecurity/actions/workflows/ci.yml/badge.svg)](https://github.com/f4zzie/apisecurity/actions/workflows/ci.yml)
+![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776ab)
+![Go 1.26](https://img.shields.io/badge/Go-1.26-00add8)
+![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)
+
 Self-hosted API reconnaissance platform: it discovers API endpoints from many independent sources,
 merges them into one inventory with provenance, validates them, and reports coverage. Python owns
 orchestration, policy and persistence; Go owns probing, crawling and process supervision; the two
@@ -14,6 +19,59 @@ records an authorisation statement and an explicit scope.
 > response says so, and each scan records it as a limitation. The contracts for test cases, test
 > executions, findings and evidence are reserved and versioned
 > ([docs/future-security-testing.md](docs/future-security-testing.md)) but nothing executes them.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        CLI[Typer CLI]
+        UI[React dashboard]
+        REST[REST API /api/v1]
+    end
+    subgraph Core["Python core (backend/apisec)"]
+        SVC[Application services<br/>projects, scope, scans, reports]
+        ORCH[Scan orchestrator<br/>profiles, checkpoints, cancel]
+        PIPE[Endpoint pipeline<br/>normalise, merge, provenance]
+        POL[ScopePolicy<br/>deny by default]
+    end
+    subgraph Egress["Every outbound path applies the same policy"]
+        BROKER[RequestBroker<br/>native crawler, validation]
+        PROXY[ScopeProxy<br/>external tools, browser]
+        GO[Go worker<br/>probe, crawl, supervise]
+    end
+    DB[(SQLite / PostgreSQL)]
+    Q[(In-process / Redis queue)]
+    S3[(Filesystem / S3 objects)]
+
+    CLI --> SVC
+    UI --> REST --> SVC
+    SVC --> ORCH --> PIPE
+    ORCH --> BROKER & PROXY & GO
+    BROKER & PROXY & GO -.check.-> POL
+    PIPE --> DB
+    ORCH --> Q
+    SVC --> S3
+```
+
+### How one request is checked
+
+```mermaid
+sequenceDiagram
+    participant A as Adapter (crawler, tool, worker)
+    participant P as ScopePolicy
+    participant D as DNS
+    participant S as Socket connect
+    A->>P: URL in scope? (host, port, path, method)
+    P-->>A: allow / refuse with reason
+    A->>D: resolve host
+    D-->>S: addresses
+    S->>P: is this exact address allowed?
+    Note over S,P: checked inside connect, so a second DNS answer<br/>(rebinding) is validated again
+    P-->>S: refuse private, metadata, WireServer, or excluded ranges
+    S-->>A: connected, or refused and recorded
+    A->>P: redirect? check the next hop the same way
+```
 
 ## Dashboard
 
@@ -107,8 +165,8 @@ There are three ways traffic can reach a target, and each applies the same `Scop
 | `ScopeProxy` | external tools, headless browser | Loopback HTTP proxy; one validated request per connection; resolves and pins the address itself. |
 | Go worker | `go-crawler`, `go-probe` | Same policy ported to Go; address checked in `net.Dialer.Control`. |
 
-Loopback, private, link-local, CGNAT, multicast, reserved and cloud-metadata addresses are refused
-by default. Private lab ranges need `scope allow-private`; metadata addresses are never reachable.
+Loopback, private, link-local, CGNAT, multicast, reserved and cloud-metadata addresses (including
+Azure WireServer, `168.63.129.16`) are refused by default. Private lab ranges need `scope allow-private`; metadata addresses are never reachable.
 Exclusions override inclusions. `POST/PUT/PATCH` need explicit opt-in, `DELETE` is always refused.
 Budgets, rate limits, response-size caps, timeouts, `Retry-After` and stop conditions are enforced
 centrally, and one kill switch cancels the broker, the proxy and child processes.
