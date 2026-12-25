@@ -4,7 +4,7 @@ Two supported ways to run APIsec. Both keep every port on loopback.
 
 ## 1. Single process (development, evaluation)
 
-Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), Go 1.26+, Node 24+.
+Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), Go 1.26.12+, Node 24+.
 
 ```bash
 uv sync --extra ai
