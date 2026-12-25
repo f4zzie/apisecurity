@@ -43,6 +43,10 @@ operator's behalf and ingests hostile content, so it is both a potential weapon 
 | T17 | Remote client raises scan limits | Server-side ceilings; `allow_state_changing` not settable through the API | `test_validation_limits_and_error_shape` |
 | T18 | Excluded tools reintroduced | Guard in adapter base, registry, runner, config validator, installer and Go supervisor; repository scan test | `tests/security/test_exclusions_and_isolation.py`, Go `TestForbiddenToolsRefused` |
 | T19 | Reconnaissance presented as a security assessment | Fixed statement in every scan, report, API response and dashboard screen; `findings` always empty; SARIF `results` empty | `tests/contract/test_testing_contracts.py`, report tests |
+| T20 | A credential reference (`env:NAME`) used to send the installation's own secrets to a chosen host | References to `APISEC_*` variables are refused when saved (test identities, AI providers, research sources) and again when resolved. A test identity may not refer to a variable that the installation uses for its AI providers or research sources: refused when saved and again when a scan starts | `test_env_references_cannot_name_apisec_secrets` (the `APISEC_*` rule) |
+| T21 | A model provider address used to reach internal services or cloud metadata | Only installation administrators configure providers; the connection goes only to an address that was just checked; metadata and link-local addresses refused, also inside IPv4-mapped, 6to4, Teredo and NAT64 (`64:ff9b::/96`) addresses; no redirects; in Compose, public hosts only through the allow-list | `test_base_url_rules`, `test_provider_name_resolving_to_metadata_is_refused`, `tests/security/test_outbound_proxy.py` |
+| T22 | One user reads another's analyst conversation, or another project's | Conversations are looked up by project and creator; anything else is 404 | `test_isolation_roles_and_opt_out` |
+| T23 | Text in an endpoint, advisory or imported report instructs a model (prompt injection) | The model has no tools and nothing it returns is acted on; data arrives in an envelope it cannot close; output must match a schema and cite only records that were sent; it is shown as text and stored as a suggestion or an answer. Wording is not protected, see below | `test_research_extraction_redacts_isolates_validates_and_falls_back`, `test_facts_need_a_citation` |
 
 ## Residual risks and assumptions
 
@@ -57,10 +61,26 @@ operator's behalf and ingests hostile content, so it is both a potential weapon 
   the scan records this as a limitation. The provided image ships no external tools.
 - **Memory limits for tools** rely on a systemd user scope (hosts) or container limits (Compose).
   Where neither exists there is no memory ceiling.
-- **AI providers receive project metadata** (endpoint paths and parameter names, redacted) when an
-  analyst runs an AI task. Text in that data can try to steer a model; output is therefore schema- and
-  reference-checked, stored only as a suggestion, and never acted on. Projects can opt out. See
+- **AI providers receive project metadata** (host names, endpoint paths, parameter names and scan
+  summaries, redacted) when an analyst asks a question or runs an AI task. Projects can opt out. See
   [research-and-ai.md](research-and-ai.md).
+- **Prompt injection can still mislead what a model writes.** Text from a target or a report can bend the
+  wording of an answer or a suggestion. The checks limit what that can cause, not what it can say.
+- **A citation proves that a record exists, not that the wording is right.** An analyst answer can cite
+  a real endpoint and still misread it.
+- **Redaction is pattern based.** It removes the formats it knows from model context, embeddings and
+  imported titles and summaries. A secret in another format, or a name in free text, gets through.
+- **Imported reports are private only up to a point.** Every signed-in user can read them. They are held
+  back from remote providers in search by meaning, analyst answers and extractions. A provider counts as
+  local by its address, so a local gateway that forwards to a hosted model receives them too.
+- **An administrator can point a provider at internal services.** Private addresses are allowed for
+  self-hosted gateways. Hosts given by a single-word name or a private address bypass the outbound proxy
+  and its allow-list; in Compose that includes the other services on the `backend` network.
+- **No hosted AI provider has been verified against its live service**, only against mocked HTTP and a
+  local stub.
+- **Other environment variables can be named.** A project admin may reference any variable that is neither
+  `APISEC_*` nor in use by an AI provider or research source, and its value is then sent to that project's
+  targets. Keep unrelated secrets out of the environment APIsec runs in.
 - **The login throttle is per process.** Multiple API replicas each count separately.
 - **TLS** is not terminated by APIsec. Remote access requires a reverse proxy.
 - **Passive adapters disclose target names** to third parties (certificate logs, archives).
