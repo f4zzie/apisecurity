@@ -90,3 +90,15 @@ def test_invalid_rules_rejected(kind, pattern):
 def test_domain_rule_with_ip_becomes_cidr():
     r = make_rule("include", "domain", "127.0.0.1", any_port=True)
     assert r.kind.value == "cidr" and r.pattern == "127.0.0.1/32"
+
+
+def test_url_prefix_exclusion_cannot_be_disabled_by_a_port_list():
+    # The URL already names the port; a contradicting list used to make the exclusion match nothing.
+    include = make_rule("include", "domain", "api.example.com", [8443])
+    for ports in ([], [443], [8443]):
+        policy = ScopePolicy(rules=(include, make_rule("exclude", "url_prefix", "https://api.example.com:8443/admin", ports)))
+        assert policy.evaluate_url("https://api.example.com:8443/admin/x").reason == "excluded"
+        assert policy.evaluate_url("https://api.example.com:8443/public").allowed
+        saved = policy.to_dict()  # what a stored rule and the Go worker see
+        saved["rules"][1]["ports"] = ports
+        assert ScopePolicy.from_dict(saved).to_dict()["rules"][1]["ports"] == []

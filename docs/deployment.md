@@ -39,10 +39,11 @@ docker compose -f deployments/compose/docker-compose.yml --env-file deployments/
 | Service | Image | Network | Notes |
 | --- | --- | --- | --- |
 | `postgres` | `postgres:17-alpine` | backend | volume `pgdata` |
-| `redis` | `redis:7-alpine` | backend | password, append-only file, volume `redisdata` |
-| `objectstore` | `chrislusf/seaweedfs:4.53` | backend | S3 gateway with credentials, volume `objectdata` |
+| `redis` | `redis:8-alpine` | backend | password, append-only file, volume `redisdata` |
+| `objectstore` | `chrislusf/seaweedfs:4.59` | backend | S3 gateway with credentials, volume `objectdata` |
 | `migrate` | `apisec` | backend | runs `apisec admin migrate` once, must exit 0 |
-| `api` | `apisec` | backend | REST API + dashboard; **no route to the outside** |
+| `api` | `apisec` | backend | REST API + dashboard; **no route to the outside** except through `outbound` |
+| `outbound` | `apisec` | backend, outbound | CONNECT proxy for research and AI calls: listed hosts, port 443 only; holds no secrets |
 | `gateway` | `apisec` | backend, frontend | publishes `127.0.0.1:${APISEC_PORT}`; holds no secrets |
 | `worker` | `apisec` | backend, egress | runs scans; the only service that reaches targets |
 | `scheduler` | `apisec` | backend | retention, stale-scan recovery |
@@ -60,6 +61,22 @@ no outbound route from `api` and `scheduler`, and data intact after restarting e
 The same checks can be repeated with `scripts/e2e_live.py` (API and worker as real processes
 against PostgreSQL, Redis and S3) and the smoke steps in the developer guide.
 
+### Research and AI from the Compose stack
+
+`APISEC_OUTBOUND_ALLOW_HOSTS` lists the hosts the API may reach, by default `api.github.com` and
+`api.anthropic.com`. Add the exact host of every AI provider or third-party gateway you configure;
+wildcards, ports and IP addresses are not accepted, and names that resolve to private addresses are
+refused. A gateway on your own network must therefore be entered by its private address or a single-word
+name. Those bypass the proxy, so the API container needs a route to them, for example by attaching the
+gateway to the `backend` network.
+
+Provider keys go into `.env` and reach the API container only: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
+`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, and for any other gateway
+`AI_GATEWAY_API_KEY` with `AI_GATEWAY_HEADER_1` and `AI_GATEWAY_HEADER_2`. A provider refers to them by
+name, in upper case. A variable under another name must also be passed through in `docker-compose.yml`.
+Recreate the `api` service after changing them (`docker compose … up -d`; a plain restart keeps the old
+values). These variables cannot be used for a project's test identity.
+
 ### Things you must do yourself
 
 - **Restrict the `egress` network** at the host firewall to the ranges you are authorised to test.
@@ -68,7 +85,6 @@ against PostgreSQL, Redis and S3) and the smoke steps in the developer guide.
   `APISEC_SECRET_KEY` separately. Without the key, stored credentials cannot be read.
 - **External tools are not in the image.** Build a derived image if you want them; inside a
   container they are not network-isolated (see the threat model).
-- The SeaweedFS image is pinned by tag, not digest. Pin a digest for production.
 
 ## Database migrations
 
@@ -80,7 +96,11 @@ APISEC_DATABASE_URL=postgresql://… uv run alembic check          # model/migra
 APISEC_DATABASE_URL=postgresql://… uv run alembic revision --autogenerate -m "describe change"
 ```
 
-SQLite databases are created directly from the models and are meant for development.
+SQLite databases are created directly from the models and are meant for development. Starting a newer
+version adds missing tables to an existing file, but not new columns.
+
+`CREATE EXTENSION vector` is optional and speeds up research search by meaning; it needs a PostgreSQL
+image with pgvector, which the Compose file does not use.
 
 ## Configuration reference
 
@@ -106,10 +126,16 @@ Environment variables (prefix `APISEC_`):
 | `TOOL_LOCAL_DIR` | `.tools/bin` | Pinned tool directory; empty disables |
 | `GO_WORKER_PATH` | auto-detected | Path to `apisec-goworker` |
 | `MAX_IMPORT_BYTES` | 20 MiB | Upload limit |
+| `OUTBOUND_PROXY` | empty | Proxy for research and remote AI calls, e.g. `http://outbound:3128`; empty means direct |
+| `AI_TIMEOUT_SECONDS` | `60` | Time limit per model call, unless the provider sets its own |
+| `AI_MAX_CONTEXT_CHARS` | `60000` | Largest redacted context sent to a model per task |
 | `LOG_LEVEL`, `LOG_JSON` | `INFO`, `true` | Structured logging |
 
 Project configuration files (`apisec config validate|apply`) are versioned YAML; see
-`backend/apisec/config/schema.py`. Credentials appear only as `env:VARIABLE` references.
+`backend/apisec/config/schema.py`. Credentials appear only as `env:VARIABLE`
+references. `apply` refuses a reference to an `APISEC_*` variable or to one that holds a credential of the
+installation's AI providers or research sources. The `ai` and `research` sections are checked but not
+applied; set those up in the dashboard, the REST API or the CLI.
 
 ## Scaling beyond one host
 

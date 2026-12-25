@@ -35,7 +35,7 @@ flowchart LR
         PIPE[Endpoint pipeline<br/>normalise, merge, provenance]
         POL[ScopePolicy<br/>deny by default]
     end
-    subgraph Egress["Every outbound path applies the same policy"]
+    subgraph Egress["Every path to a target applies the same policy"]
         BROKER[RequestBroker<br/>native crawler, validation]
         PROXY[ScopeProxy<br/>external tools, browser]
         GO[Go worker<br/>probe, crawl, supervise]
@@ -77,7 +77,7 @@ sequenceDiagram
 
 ![APIsec dashboard showing endpoint discovery, validation coverage and recent scans](docs/images/dashboard-overview.png)
 
-*Sanitized sample data. The dashboard always distinguishes reconnaissance coverage from security
+*A scan of the repository's own test lab. The dashboard always distinguishes reconnaissance coverage from security
 testing.*
 
 ## Quick start
@@ -148,10 +148,10 @@ validation, `3` not found, `4` scope/authorisation/policy refusal, `5` failed, `
 | [docs/architecture.md](docs/architecture.md) | components, scan lifecycle, provenance, contracts |
 | [docs/threat-model.md](docs/threat-model.md) | threats, controls, residual risks |
 | [docs/deployment.md](docs/deployment.md) | both deployment modes, configuration, migrations, what was verified |
-| [docs/operator-guide.md](docs/operator-guide.md) | workflow, profiles, reading the inventory, reports, roles |
+| [docs/operator-guide.md](docs/operator-guide.md) | workflow, profiles, reading and analysing the inventory, reports, roles |
 | [docs/developer-guide.md](docs/developer-guide.md) | setup, tests, adding adapters, schema and contract changes |
 | [docs/integrations/verification-matrix.md](docs/integrations/verification-matrix.md) | every adapter with its real verification status |
-| [docs/research-and-ai.md](docs/research-and-ai.md) | research ingestion and AI assistance: what exists, controls, limits |
+| [docs/research-and-ai.md](docs/research-and-ai.md) | research library, AI providers and the analyst: setup, controls, limits |
 | [docs/roadmap.md](docs/roadmap.md) | what is implemented, partly there and planned, including the BOLA/BFLA plan |
 | [docs/samples/](docs/samples/README.md) | real reports from a scan of the bundled lab (HTML, JSON, CSV, SARIF) |
 | [docs/future-security-testing.md](docs/future-security-testing.md) | how testing can be added later without changing inventory contracts |
@@ -209,20 +209,29 @@ Implemented and covered by automated tests:
 - REST API (`/api/v1`) with sessions, API tokens and project-level roles (viewer, analyst, admin,
   owner) enforced server-side.
 - Reports for inventory and coverage in HTML, JSON, CSV, SARIF and PDF.
-- Dashboard: projects, targets and scope with preview, scan launch and live progress, endpoint
-  inventory with provenance, integration health, coverage, limitations, report downloads, team.
+- Endpoint intelligence from stored records: authentication classes, resource map, scan timeline and
+  comparison, drift against an imported OpenAPI document, and an OWASP API Top 10 reference map that
+  marks every category as not tested.
+- Dashboard for all of the above and below: projects, scope with preview, scans with live progress,
+  inventory with provenance, reports, research, AI models, analyst, integrations, team, audit and users.
 - Docker Compose stack with non-root, read-only, capability-dropped containers, and every base
   image pinned by digest.
 - CI that fails on known dependency advisories (pip-audit, govulncheck, npm audit), on secrets
   (Gitleaks, Semgrep) and on lint, type or test failures.
-- Research ingestion (GitHub advisories, local exports) and an AI provider layer with two
-  metadata-only tasks whose output is stored as a suggestion (API and CLI only; no dashboard page).
+- Research library (GitHub advisories, uploaded exports) with attribution and optional search by
+  meaning, in process or with pgvector.
+- AI assistance, off until you add a provider: ten provider kinds including any OpenAI- or
+  Anthropic-compatible service by base URL, ordered fallback, usage and cost; a read-only analyst whose
+  facts must cite stored records (that a record exists is checked, the wording is not); two tasks whose
+  output is stored as a suggestion. No hosted provider has been verified against its live service, only
+  against mocked HTTP and a local stub.
 
 Not implemented:
 
 - The security-testing engine, the test catalogue, findings triage and the evidence viewer.
-- Research trend analysis, embeddings and alerts; AI triage, chat and report drafting.
-- Dashboard pages for research and AI.
+- Research trend analysis and alerts; AI triage and report drafting; streamed model responses and a
+  circuit breaker for failing providers.
+- CI/CD integration, webhooks and a read-only MCP server.
 
 External integrations each have an explicit status in the
 [verification matrix](docs/integrations/verification-matrix.md), produced by running the real

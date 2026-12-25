@@ -145,7 +145,7 @@ class EndpointValidator:
             self._set(ep, ValidationState.ERROR, exc.code, None)
             return ValidationState.ERROR
         state, why = classify_response(resp, catch_all)
-        used = None
+        used, answered = None, resp.status
         if state is ValidationState.AUTH_REQUIRED and self.auth:
             ident = next((a for a in self.auth.values() if not getattr(a, "privileged", False)), next(iter(self.auth.values())))
             try:
@@ -157,10 +157,12 @@ class EndpointValidator:
                 raise
             except ApisecError:
                 pass
-        self._set(ep, state, why, resp, used)
+        self._set(ep, state, why, resp, used, answered)
         return state
 
-    def _set(self, ep: m.Endpoint, state: ValidationState, why: str, resp: BrokerResponse | None, identity: str | None = None) -> None:
+    def _set(self, ep: m.Endpoint, state: ValidationState, why: str, resp: BrokerResponse | None,
+             identity: str | None = None, answered: int | None = None) -> None:  # fmt: skip
+        """`answered` is the status without credentials, the one that can be compared between scans."""
         from apisec.engine.pipeline import rescore_endpoint
 
         ep.validation_state = state.value
@@ -176,12 +178,14 @@ class EndpointValidator:
                 ep.response_content_types = sorted({*ep.response_content_types, resp.content_type})
             if state is ValidationState.AUTH_REQUIRED:
                 ep.auth_requirements = sorted({*ep.auth_requirements, "observed:required"})
-            if state in (ValidationState.LIVE, ValidationState.AUTH_REQUIRED):
-                self.s.add(m.EndpointObservation(
-                    endpoint_id=ep.id, scan_id=self.scan_id, source="apisec-validator",
-                    classification=Classification.VALIDATED.value, original_url=resp.url.split("?")[0][:8192],
-                    status_code=resp.status,
-                ))  # fmt: skip
+            elif not identity and 200 <= resp.status < 300:  # it was refused once and is not any more: the latest answer counts
+                ep.auth_requirements = [a for a in ep.auth_requirements if a != "observed:required"]
+            # Every answer is recorded, also "not found": a later scan could not show the change otherwise.
+            self.s.add(m.EndpointObservation(
+                endpoint_id=ep.id, scan_id=self.scan_id, source="apisec-validator",
+                classification=Classification.VALIDATED.value, original_url=resp.url.split("?")[0][:8192],
+                status_code=answered or resp.status,
+            ))  # fmt: skip
         else:
             ep.response_fingerprints = {**(ep.response_fingerprints or {}), "reason": why, "checked_at": utcnow().isoformat()}
         self.s.flush()

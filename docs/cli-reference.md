@@ -56,13 +56,16 @@ Check that a provider is reachable and the credential works.
 
 Create or replace a provider. API keys are referenced by environment variable name, never stored.
 
-- `--kind` anthropic | openai_compatible | openrouter | ollama | lmstudio
+- `--kind` openai_compatible or anthropic_compatible for any service with a base URL; or anthropic | openrouter | gemini | mistral | deepseek | ollama | lmstudio | vllm
 - `--model`  (default ``)
-- `--base-url`  (default ``)
+- `--base-url` API root, e.g. https://gateway.example.com/v1 (required for the *_compatible kinds and vllm) (default ``)
 - `--key-env` NAME of the environment variable holding the API key (default ``)
 - `--priority`  (default `100`)
 - `--disabled`
 - `--task` restrict to these tasks (default: all)
+- `--auth-header` header that carries the key: authorization | x-api-key | api-key (default ``)
+- `--header-env` extra gateway header as Header-Name=ENV_VARIABLE (repeatable)
+- `--structured-output` how to ask for JSON: json_schema | json_object | prompt (default ``)
 - `--price-in` USD per million input tokens for this model (from your provider's price list)
 - `--price-out` USD per million output tokens. Without both prices, cost is recorded as unknown
 
