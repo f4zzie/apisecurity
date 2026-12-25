@@ -44,7 +44,9 @@ services:
       POSTGRES_USER: apisec
       POSTGRES_DB: apisec
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    # PostgreSQL 18+ images keep their data in /var/lib/postgresql/<major>/docker; mount the parent.
+    # A volume holding older data makes the container stop: see "Upgrading PostgreSQL" in docs/deployment.md.
+    volumes: ["pgdata:/var/lib/postgresql"]
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U apisec -d apisec"]
