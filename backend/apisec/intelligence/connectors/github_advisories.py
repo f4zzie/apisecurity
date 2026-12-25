@@ -11,6 +11,7 @@ import os
 from typing import Any
 
 from apisec.domain.errors import ApisecError
+from apisec.infrastructure.crypto import check_env_name
 from apisec.infrastructure.net.broker import RequestBroker
 from apisec.intelligence.connectors.base import RawResearch, SourceInfo
 from apisec.recon.tools._util import parse_ts
@@ -30,7 +31,7 @@ class GitHubAdvisoriesConnector:
         assert broker is not None
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
         token_env = str(config.get("token_env", ""))
-        if token_env and os.environ.get(token_env):
+        if token_env and os.environ.get(check_env_name(token_env)):
             headers["Authorization"] = f"Bearer {os.environ[token_env]}"
         params = {"type": "reviewed", "per_page": str(min(max(limit, 1), 100)), "sort": "updated", "direction": "desc"}
         for key in ("ecosystem", "severity", "cwes"):

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
-from collections.abc import Iterator
-from typing import Annotated
+from collections.abc import Coroutine, Iterator
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
@@ -22,6 +23,16 @@ def get_session() -> Iterator[Session]:
     """One transaction per request: committed on success, rolled back on any error."""
     with session_scope() as session:
         yield session
+
+
+def finish[T](work: Coroutine[Any, Any, T]) -> T:
+    """Run a coroutine to its end inside a synchronous route.
+
+    Work that mixes database access with waiting for a slow service runs in such a route, on a worker
+    thread. On the server's event loop, one session waiting for a lock would stop every other request,
+    including the one that holds the lock.
+    """
+    return asyncio.run(work)
 
 
 Db = Annotated[Session, Depends(get_session)]

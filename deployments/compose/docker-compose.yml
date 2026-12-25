@@ -110,6 +110,13 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # Any other gateway: name these in the provider's key and extra-header fields.
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      AI_GATEWAY_HEADER_1: ${AI_GATEWAY_HEADER_1:-}
+      AI_GATEWAY_HEADER_2: ${AI_GATEWAY_HEADER_2:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     # Internal network only: the API holds the secrets and has no route to the outside world.
     networks: [backend]
