@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "APIsec",
+          "version": "0.1.0",
+          "informationUri": "https://apisec.local/",
+          "rules": [],
+          "properties": {
+            "mode": "reconnaissance",
+            "securityTesting": "not_implemented"
+          }
+        }
+      },
+      "automationDetails": {
+        "id": "apisec/minilab/9f2f9c53-0910-46ff-a631-a5a0b4c574c6"
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "startTimeUtc": "2026-12-23T17:58:20.975579+00:00",
+          "endTimeUtc": "2026-12-23T17:58:22.355388+00:00",
+          "toolExecutionNotifications": [
+            {
+              "level": "warning",
+              "descriptor": {
+                "id": "APISEC-SECURITY-TESTING-NOT-RUN"
+              },
+              "message": {
+                "text": "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target."
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-LIMITATION"
+              },
+              "message": {
+                "text": "openapi: 1 remote $ref(s) were NOT resolved (remote resolution is disabled): https://evil.invalid/schema.json#/X"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "gau: unavailable gau not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "waybackurls: unavailable waybackurls not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "subfinder: unavailable subfinder not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "paramspider: unavailable paramspider not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "katana: unavailable katana not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "hakrawler: unavailable hakrawler not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "gospider: unavailable gospider not found on PATH"
+              }
+            },
+            {
+              "level": "note",
+              "descriptor": {
+                "id": "APISEC-ADAPTER-UNAVAILABLE"
+              },
+              "message": {
+                "text": "httpx: unavailable a different program named 'httpx' is on PATH (expected ProjectDiscovery httpx)"
+              }
+            }
+          ]
+        }
+      ],
+      "results": [],
+      "properties": {
+        "securityTesting": {
+          "implemented": false,
+          "status": "not_implemented",
+          "run": false,
+          "statement": "Security testing: NOT IMPLEMENTED / NOT RUN.",
+          "detail": "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target.",
+          "contract_version": "1.0",
+          "test_cases_available": 0
+        },
+        "summary": {
+          "endpoints_discovered": 19,
+          "endpoints_validated": 7,
+          "endpoints_unvalidated": 12,
+          "endpoints_from_imports_only": 5,
+          "assets": 1,
+          "confirmed_security_findings": null,
+          "confirmed_security_findings_note": "Not applicable: no security tests were run."
+        },
+        "coverage": {
+          "assets_discovered": 1,
+          "endpoints_total": 19,
+          "endpoints_by_method": {
+            "DELETE": 1,
+            "GET": 16,
+            "POST": 2
+          },
+          "endpoints_by_classification": {
+            "spec_defined": 5,
+            "observed": 7,
+            "javascript_reference": 7
+          },
+          "endpoints_by_validation_state": {
+            "not_found": 7,
+            "unvalidated": 3,
+            "live": 6,
+            "auth_required": 1,
+            "method_not_allowed": 2
+          },
+          "source_contribution": {
+            "apisec-js": 8,
+            "go-crawler": 7,
+            "apisec-crawler": 7,
+            "openapi": 5,
+            "go-probe": 1
+          },
+          "unique_endpoints_per_source": {
+            "apisec-js": 7,
+            "openapi": 5
+          },
+          "endpoints_validated": 7,
+          "endpoints_tested": 0,
+          "endpoints_tested_pct_of_validated": 0.0,
+          "tests": {
+            "applicable": 0,
+            "passed": 0,
+            "not_applicable": 0,
+            "skipped": 0,
+            "inconclusive": 0,
+            "errors": 0
+          },
+          "findings": {
+            "confirmed": 0,
+            "candidates": 0
+          },
+          "auth_contexts": {
+            "configured": [],
+            "exercised": []
+          },
+          "owasp_categories": {},
+          "adapter_failures": {},
+          "adapters_unavailable": [
+            "gau",
+            "gospider",
+            "hakrawler",
+            "httpx",
+            "katana",
+            "paramspider",
+            "subfinder",
+            "waybackurls"
+          ],
+          "request_budget": {
+            "used": 34,
+            "limit": 3000
+          },
+          "limitations": [
+            "Security testing: NOT IMPLEMENTED / NOT RUN. This scan performed reconnaissance only (discovery, import, normalisation and liveness validation). No vulnerability checks were executed, so the absence of findings says nothing about the security of the target.",
+            "openapi: 1 remote $ref(s) were NOT resolved (remote resolution is disabled): https://evil.invalid/schema.json#/X",
+            "Adapters unavailable (tool not installed): gau, gospider, hakrawler, httpx, katana, paramspider, subfinder, waybackurls",
+            "12 endpoint(s) were never validated against the live target."
+          ]
+        },
+        "configHash": "57fa2c6f5cff0d17d1754be121327b96da3e98309cbc835b2bbb95120b2d385b",
+        "endpointInventory": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler",
+              "go-probe"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1",
+            "classification": "javascript_reference",
+            "validationState": "not_found",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/health",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/internal/metrics",
+            "classification": "javascript_reference",
+            "validationState": "not_found",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/items",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "apisec-js",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/login",
+            "classification": "javascript_reference",
+            "validationState": "method_not_allowed",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "POST",
+            "url": "http://127.0.0.1:51993/api/v1/login",
+            "classification": "javascript_reference",
+            "validationState": "unvalidated",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/orders/",
+            "classification": "javascript_reference",
+            "validationState": "not_found",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/search",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/api/v1/users/1",
+            "classification": "validated",
+            "validationState": "auth_required",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/docs-page",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/external",
+            "classification": "spec_defined",
+            "validationState": "not_found",
+            "sources": [
+              "openapi"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/graphql",
+            "classification": "javascript_reference",
+            "validationState": "method_not_allowed",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/static/app.js",
+            "classification": "validated",
+            "validationState": "live",
+            "sources": [
+              "apisec-crawler",
+              "go-crawler"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/tree",
+            "classification": "spec_defined",
+            "validationState": "not_found",
+            "sources": [
+              "openapi"
+            ]
+          },
+          {
+            "method": "POST",
+            "url": "http://127.0.0.1:51993/users",
+            "classification": "spec_defined",
+            "validationState": "unvalidated",
+            "sources": [
+              "openapi"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/users/",
+            "classification": "javascript_reference",
+            "validationState": "not_found",
+            "sources": [
+              "apisec-js"
+            ]
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:51993/users/{userId}",
+            "classification": "spec_defined",
+            "validationState": "unvalidated",
+            "sources": [
+              "openapi"
+            ]
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:51993/users/{userId}",
+            "classification": "spec_defined",
+            "validationState": "not_found",
+            "sources": [
+              "openapi"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
