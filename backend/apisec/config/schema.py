@@ -131,7 +131,10 @@ class ResearchCfg(_Strict):
 
 class AIProviderCfg(_Strict):
     key: str
-    kind: Literal["anthropic", "openai_compatible", "openrouter", "ollama", "lmstudio", "opencode_compatible"]
+    kind: Literal[
+        "anthropic", "openai_compatible", "anthropic_compatible", "openrouter", "gemini", "mistral", "deepseek", "ollama", "lmstudio", "vllm",
+        "opencode_compatible",
+    ]  # fmt: skip
     model: str
     base_url: str = ""
     secret_ref: str = ""

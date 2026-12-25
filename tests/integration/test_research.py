@@ -86,6 +86,8 @@ def test_sync_stores_dedupes_classifies_and_records_the_run(db, tmp_path):
             asyncio.run(research.sync_source(s, "local-export", "tester"))
         with pytest.raises(ValidationFailed):
             research.configure_source(s, "local-export", "tester", config={"api_token": "secret-value"})
+        with pytest.raises(ValidationFailed, match="APISEC_"):
+            research.configure_source(s, "github-advisories", "tester", config={"token_env": "APISEC_SECRET_KEY"})
         research.configure_source(s, "local-export", "tester", enabled=True, acknowledge=True, config={"path": str(export)})
     r3 = sync(db, "local-export")
     assert (r3["fetched"], r3["created"], r3["deduplicated"]) == (2, 1, 1)
@@ -168,3 +170,38 @@ def test_research_api_requires_admin_to_sync(db, monkeypatch):
         full = api.get(f"/api/v1/research/knowledge/{hits['items'][0]['id']}", headers=user).json()
         assert full["executable"] is False and full["references"][0]["url"].startswith("https://github.com/advisories/")
         assert api.get("/api/v1/research/knowledge/not-a-uuid", headers=user).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("raised", "error"), [(ValueError("odd reply"), "could not be read (ValueError)"), (asyncio.CancelledError(), "interrupted")]
+)
+def test_a_sync_that_breaks_ends_as_failed_with_nothing_half_stored(db, monkeypatch, raised, error):
+    """The run is committed as running before the source is asked, so every way out has to finish it."""
+    real = research.store_items
+
+    def breaks(s, source, items):
+        real(s, source, items)
+        raise raised
+
+    monkeypatch.setattr(research, "store_items", breaks)
+    if isinstance(raised, Exception):
+        assert sync(db)["status"] == "failed"
+    else:
+        with pytest.raises(asyncio.CancelledError):
+            sync(db)
+    with db.session_scope() as s:
+        run = research.sync_runs(s)[0]
+        assert run["status"] == "failed" and error in run["error"] and run["finished_at"] and run["created"] == 0
+        assert s.scalar(select(func.count()).select_from(m.VulnerabilityKnowledge)) == 0
+        assert s.scalar(select(m.IntelligenceSource.last_sync_at).where(m.IntelligenceSource.key == "github-advisories")) is None
+
+
+def test_no_lock_is_held_while_a_source_answers(db):
+    class Slow(FakeBroker):
+        async def get(self, url, **kw):
+            with db.session_scope() as other:  # would wait for the lock and fail
+                assert research.sync_runs(other)[0]["status"] == "running"
+                other.add(m.AuditEvent(actor="someone", action="else"))
+            return await super().get(url, **kw)
+
+    assert sync(db, broker=Slow())["status"] == "completed"

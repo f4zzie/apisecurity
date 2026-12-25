@@ -20,10 +20,11 @@ from typing import Any
 
 from sqlalchemy import CursorResult, or_, select, update
 
+from apisec.application import services as svc
 from apisec.config.profiles import ALWAYS, STAGE_ORDER, get_profile
 from apisec.domain.coverage import CoverageInput, EndpointFacts, compute_coverage
 from apisec.domain.enums import AdapterStatus, Classification, ScanStatus, StageStatus, ValidationState
-from apisec.domain.errors import AdapterUnavailable, ApisecError, BudgetExceeded, ScanCancelled
+from apisec.domain.errors import AdapterUnavailable, ApisecError, BudgetExceeded, ScanCancelled, ValidationFailed
 from apisec.domain.events import utcnow
 from apisec.domain.scope import ScopePolicy
 from apisec.engine.pipeline import EndpointIngestor
@@ -80,7 +81,12 @@ def resolve_auth(session, project_id: uuid.UUID, names: list[str]) -> dict[str, 
     for row in session.scalars(select(m.AuthContext).where(m.AuthContext.project_id == project_id)):
         if names and row.name not in names:
             continue
-        secret = crypto.resolve_secret(row.secret_ref, row.encrypted_secret)
+        try:
+            if row.secret_ref and row.secret_ref.startswith("env:"):  # again at use: the variable may have become a provider's since
+                svc.check_project_env(session, row.secret_ref[4:])
+            secret = crypto.resolve_secret(row.secret_ref, row.encrypted_secret)
+        except ApisecError as exc:
+            raise ValidationFailed(f"identity {row.name} cannot be used: {exc.message}") from None
         headers: dict[str, str]
         cookies: dict[str, str]
         if row.kind == "bearer":
@@ -224,7 +230,15 @@ class ScanRunner:
             scan.status, scan.trace_id = ScanStatus.RUNNING.value, trace
             scan.started_at = scan.started_at or utcnow()
             scan.error = ""
-            self.auth = resolve_auth(s, project.id, self.config.get("auth_contexts", []))
+            try:
+                self.auth = resolve_auth(s, project.id, self.config.get("auth_contexts", []))
+            except ApisecError as exc:
+                # Recorded, not raised: the worker would retry it, and going on would scan without the identity unnoticed.
+                scan.status, scan.error, scan.finished_at = ScanStatus.FAILED.value, exc.message[:2000], utcnow()
+                s.add(m.AuditEvent(project_id=scan.project_id, actor=scan.requested_by or "system", action="scan.failed",
+                                   resource_type="scan", resource_id=str(scan.id), detail={"requests": 0}))  # fmt: skip
+                obs.SCANS.labels(profile=scan.profile, status=scan.status).inc()
+                return scan.status
             self.owned = {a.name: a.owned_objects for a in s.scalars(select(m.AuthContext).where(m.AuthContext.project_id == project.id))}
         obs.scan_id_var.set(str(self.scan_id))
         obs.trace_id_var.set(trace)

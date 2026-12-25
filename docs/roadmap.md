@@ -18,14 +18,18 @@ Every "Implemented" row is covered by the automated suite that runs in CI (`uv r
 | Scan orchestration: profiles, budgets, checkpoint and resume, cancellation | Implemented | |
 | Reports: HTML, JSON, CSV, SARIF, PDF | Implemented | Every report states that security testing was not run. See [samples](samples/README.md) |
 | REST API with sessions, API tokens and project roles | Implemented | Roles are enforced server-side |
-| Dashboard | Implemented | Research and AI pages are not built |
+| Dashboard | Implemented | Projects, inventory, structure, changes, coverage map, scans, scope, analyst, team and audit, research, AI models, integrations, users |
+| Endpoint intelligence: authentication classes, resource map, timeline, scan comparison, specification drift, OWASP reference map | Implemented | Derived from stored records; sends nothing. The OWASP map marks every category as not tested |
 | Docker Compose deployment (non-root, read-only, capabilities dropped, images pinned by digest) | Implemented | |
-| Research ingestion (GitHub advisories, local exports) | Implemented | Nothing fetched is executed |
-| AI assistance: two metadata-only tasks stored as suggestions | Partly | API and CLI only |
+| Research library (GitHub advisories, uploaded exports, attribution, optional search by meaning) | Implemented | Nothing fetched is executed. Search by meaning needs an embedding model; pgvector is optional |
+| AI providers: ten kinds, third-party gateways by base URL, ordered fallback, usage and cost | Partly | Tested against mocked HTTP and a local stub; no hosted provider has been verified live |
+| AI analyst (read-only, cited answers) and two tasks stored as suggestions | Implemented | Projects can opt out. Citations are checked to exist; the wording is not checked |
 | Security-testing contracts, tables and reserved scan stages | Reserved | Versioned shapes exist; nothing executes them ([design](future-security-testing.md)) |
 | Security-testing engine, test catalogue, findings triage, evidence viewer | **Not implemented** | |
 | BOLA (API1:2023) and BFLA (API5:2023) checks | **Not implemented**; preparation below | |
-| Research trends, embeddings, alerts; AI triage, chat and report drafting | Not implemented | |
+| Research trends and alerts; AI triage and report drafting | Not implemented | |
+| Response streaming, circuit breaker for failing AI providers, spend limits | Not implemented | Failed calls fall back to the next provider each time |
+| CI/CD integration (scan from a pipeline, fail on drift), webhooks, read-only MCP server | Not implemented | The CLI and REST API can be scripted today |
 
 ## Next milestone: authorisation checks (BOLA and BFLA)
 
@@ -33,7 +37,7 @@ This is the first planned testing feature because the inputs it needs already ex
 
 ### What the check needs before it can say anything
 
-1. **At least two synthetic identities** (`auth_contexts`) for the same role, and one with a higher role for BFLA. Secrets come from `env:` or file references, never literals.
+1. **At least two synthetic identities** (`auth_contexts`) for the same role, and one with a higher role for BFLA. Secrets are `env:` references or stored encrypted.
 2. **Known ownership**: for each path template under test, which object IDs each identity owns (`owned_objects`). Without it the outcome is `not_applicable`, never a guess.
 3. **A read-only method** (GET or HEAD) unless the scan explicitly opts in to state-changing requests. Destructive methods stay disabled.
 

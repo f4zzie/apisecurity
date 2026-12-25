@@ -54,7 +54,7 @@ services:
     deploy: {resources: {limits: {memory: 1g, cpus: "1.0"}}}
 
   redis:
-    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes: ["redisdata:/data"]
@@ -70,7 +70,7 @@ services:
 
   objectstore:
     # S3-compatible storage (SeaweedFS). Any S3 endpoint works; point APISEC_S3_* elsewhere to replace it.
-    image: chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/s3-entrypoint.sh"]
     environment:
@@ -110,6 +110,13 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # Any other gateway: name these in the provider's key and extra-header fields.
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      AI_GATEWAY_HEADER_1: ${AI_GATEWAY_HEADER_1:-}
+      AI_GATEWAY_HEADER_2: ${AI_GATEWAY_HEADER_2:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     # Internal network only: the API holds the secrets and has no route to the outside world.
     networks: [backend]
