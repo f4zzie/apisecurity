@@ -463,11 +463,16 @@ def ai_providers() -> None:
 
 @ai_app.command("provider-set")
 @guarded
-def ai_provider_set(key: str, kind: str = typer.Option(..., help="anthropic | openai_compatible | openrouter | ollama | lmstudio"),
-                    model: str = "", base_url: str = "",
+def ai_provider_set(key: str, kind: str = typer.Option(..., help="openai_compatible or anthropic_compatible for any service with a base URL; or "
+                                                                "anthropic | openrouter | gemini | mistral | deepseek | ollama | lmstudio | vllm"),
+                    model: str = "",
+                    base_url: str = typer.Option("", help="API root, e.g. https://gateway.example.com/v1 (required for the *_compatible kinds and vllm)"),
                     key_env: str = typer.Option("", help="NAME of the environment variable holding the API key"),
                     priority: int = 100, disabled: bool = False,
                     task: list[str] = typer.Option([], help="restrict to these tasks (default: all)"),
+                    auth_header: str = typer.Option("", help="header that carries the key: authorization | x-api-key | api-key"),
+                    header_env: list[str] = typer.Option([], help="extra gateway header as Header-Name=ENV_VARIABLE (repeatable)"),
+                    structured_output: str = typer.Option("", help="how to ask for JSON: json_schema | json_object | prompt"),
                     price_in: float | None = typer.Option(None, help="USD per million input tokens for this model (from your provider's price list)"),
                     price_out: float | None = typer.Option(None, help="USD per million output tokens. Without both prices, cost is recorded as unknown")) -> None:  # fmt: skip
     """Create or replace a provider. API keys are referenced by environment variable name, never stored."""
@@ -475,7 +480,12 @@ def ai_provider_set(key: str, kind: str = typer.Option(..., help="anthropic | op
 
     if (price_in is None) != (price_out is None):
         raise ValidationFailed("give both --price-in and --price-out, or neither (cost is then recorded as unknown)")
-    config = {k: v for k, v in (("price_in_per_mtok", price_in), ("price_out_per_mtok", price_out)) if v is not None}
+    config: dict[str, Any] = {k: v for k, v in (("price_in_per_mtok", price_in), ("price_out_per_mtok", price_out)) if v is not None}
+    config |= {k: v for k, v in (("auth_header", auth_header), ("structured_output", structured_output)) if v}
+    if any("=" not in h for h in header_env):
+        raise ValidationFailed("--header-env takes Header-Name=ENV_VARIABLE")
+    if header_env:
+        config["headers_env"] = dict(h.split("=", 1) for h in header_env)
     with session_scope() as s:
         row = ai.provider_dict(ai.set_provider(s, "cli", key, kind=kind, model=model, base_url=base_url, key_env=key_env,
                                                enabled=not disabled, priority=priority, tasks=task, config=config))  # fmt: skip
@@ -545,7 +555,7 @@ def ai_reviews(project: str = typer.Option("", help="project slug or id; omit fo
     from apisec.ai import service as ai
 
     with session_scope() as s:
-        rows = [ai.review_dict(r) for r in ai.list_reviews(s, svc.get_project(s, project) if project else None)]
+        rows = [ai.review_dict(s, r) for r in ai.list_reviews(s, svc.get_project(s, project) if project else None)]
     out(rows, "\n".join(f"{r['id']} {r['task']:20} {r['status']:10} {r['provider']}" for r in rows) or "no suggestions")
 
 
@@ -557,7 +567,7 @@ def ai_decide(review_id: str, accept: bool = typer.Option(..., "--accept/--rejec
 
     with session_scope() as s:
         review = ai.get_review(s, review_id, svc.get_project(s, project) if project else None)
-        row = ai.review_dict(ai.decide_review(s, review, "cli", accept))
+        row = ai.review_dict(s, ai.decide_review(s, review, "cli", accept))
     out(row, f"suggestion {row['id']} {row['status']}")
 
 

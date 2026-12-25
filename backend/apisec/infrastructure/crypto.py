@@ -52,10 +52,21 @@ def decrypt(token: str | bytes) -> bytes:
         raise CryptoError("stored secret cannot be decrypted with the current key") from exc
 
 
+def check_env_name(name: str) -> str:
+    """Refuse references to APIsec's own settings (encryption key, database URL...).
+
+    An env: reference is sent to whatever host it is configured for, by people who may administer one
+    project and not the installation, so it must never be able to name the installation's secrets.
+    """
+    if name.upper().startswith("APISEC_"):
+        raise ValidationFailed("credential references cannot name APIsec's own APISEC_* variables")
+    return name
+
+
 def resolve_secret(secret_ref: str, encrypted_secret: str) -> str:
     """Turn a stored credential reference into the credential, in memory only."""
     if secret_ref.startswith("env:"):
-        value = os.environ.get(secret_ref[4:], "")
+        value = os.environ.get(check_env_name(secret_ref[4:]), "")
         if not value:
             raise ValidationFailed(f"environment variable {secret_ref[4:]} is not set")
         return value

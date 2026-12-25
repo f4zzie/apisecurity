@@ -8,7 +8,8 @@ import re
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from apisec import __version__
@@ -136,6 +137,14 @@ def scope_preview(s: Session, project: m.Project, extra_urls: list[str] | None =
     }
 
 
+def check_project_env(s: Session, name: str) -> None:
+    """A project's credential goes to that project's targets, so it may not be one the installation uses for itself."""
+    from apisec.ai.service import installation_env
+
+    if name in installation_env(s):
+        raise ValidationFailed(f"{name} holds a credential of this installation; use a separate variable for the project's test identity")
+
+
 def add_auth_context(s: Session, project: m.Project, name: str, secret_ref: str = "", secret_value: str = "", *,
                      role: str = "user", kind: str = "bearer", header_name: str = "Authorization", privileged: bool = False,
                      owned_objects: dict[str, list[str]] | None = None, actor: str = "cli") -> m.AuthContext:  # fmt: skip
@@ -146,6 +155,8 @@ def add_auth_context(s: Session, project: m.Project, name: str, secret_ref: str 
     if secret_value:
         ref, enc = "stored", crypto.encrypt(secret_value)
     elif re.match(r"^env:[A-Za-z_][A-Za-z0-9_]*$", secret_ref):
+        crypto.check_env_name(secret_ref[4:])
+        check_project_env(s, secret_ref[4:])
         ref, enc = secret_ref, ""
     else:
         raise ValidationFailed("provide secret_ref as env:VARIABLE or a secret value to store encrypted")
@@ -323,6 +334,7 @@ def scan_status(s: Session, scan: m.Scan) -> dict[str, Any]:
 
 def list_endpoints(s: Session, project: m.Project, *, classification: str | None = None, validation: str | None = None,
                    source: str | None = None, method: str | None = None, search: str | None = None,
+                   host: str | None = None, api_type: str | None = None, auth: str | None = None,
                    limit: int = 200, offset: int = 0) -> tuple[int, list[m.Endpoint]]:  # fmt: skip
     q = select(m.Endpoint).where(m.Endpoint.project_id == project.id)
     if classification:
@@ -331,17 +343,34 @@ def list_endpoints(s: Session, project: m.Project, *, classification: str | None
         q = q.where(m.Endpoint.validation_state == validation)
     if method:
         q = q.where(m.Endpoint.method == method.upper())
+    if host:
+        q = q.where(m.Endpoint.host == host.lower())
+    if api_type:
+        q = q.where(m.Endpoint.api_type == api_type)
     if search:
         q = q.where(m.Endpoint.canonical_url.contains(search))
-    rows = list(s.scalars(q.order_by(m.Endpoint.host, m.Endpoint.path_template, m.Endpoint.method)))
     if source:
-        rows = [r for r in rows if source in r.sources]
-    return len(rows), rows[offset : offset + min(limit, 1000)]
+        if s.get_bind().dialect.name == "postgresql":
+            q = q.where(cast(m.Endpoint.sources, JSONB).contains([source]))
+        else:  # the list as stored text, where the quotes keep "har" from matching "har2"; LIKE would ignore case
+            q = q.where(func.instr(cast(m.Endpoint.sources, String), json.dumps(source)) > 0)
+    if auth:
+        from apisec.application.insights import auth_class, auth_rows
+
+        wanted = {row.id for row in auth_rows(s, project) if auth_class(row) == auth}
+    e = m.Endpoint
+    # Only ids are read for the whole result; complete rows are loaded for the page that is shown.
+    ids = [i for i in s.scalars(q.with_only_columns(e.id).order_by(e.host, e.path_template, e.method, e.id)) if not auth or i in wanted]
+    page = ids[offset : offset + min(limit, 1000)]
+    rows = {r.id: r for r in s.scalars(select(e).where(e.id.in_(page)))} if page else {}
+    return len(ids), [rows[i] for i in page]
 
 
 def endpoint_dict(e: m.Endpoint, observations: list[m.EndpointObservation] | None = None) -> dict[str, Any]:
+    from apisec.application.insights import auth_class
+
     d = {
-        "id": str(e.id), "method": e.method, "method_assumed": e.method_assumed, "canonical_url": e.canonical_url,
+        "id": str(e.id), "auth_class": auth_class(e), "method": e.method, "method_assumed": e.method_assumed, "canonical_url": e.canonical_url,
         "original_url": e.original_url, "host": e.host, "port": e.port, "path_template": e.path_template,
         "template_evidence": e.template_evidence, "api_type": e.api_type, "classification": e.classification,
         "source_classification": e.source_classification, "validation_state": e.validation_state,

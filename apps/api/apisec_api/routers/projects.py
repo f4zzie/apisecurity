@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile
 from sqlalchemy import func, select
 
-from apisec.application import access
+from apisec.application import access, insights
 from apisec.application import services as svc
 from apisec.config.settings import get_settings
 from apisec.domain.errors import NotFound, ValidationFailed
@@ -38,7 +38,7 @@ def project_out(s: Db, p: m.Project, role: str | None = None) -> dict[str, Any]:
             "authorization_acknowledged": p.authorization_acknowledged, "authorization_statement": p.authorization_statement,
             "authorization_acknowledged_by": p.authorization_acknowledged_by,
             "authorization_acknowledged_at": p.authorization_acknowledged_at,
-            "allow_private_cidrs": p.allow_private_cidrs, "network_scan_authorized": p.network_scan_authorized,
+            "allow_private_cidrs": p.allow_private_cidrs, "network_scan_authorized": p.network_scan_authorized, "ai_opt_out": p.ai_opt_out,
             "created_at": p.created_at, "counts": svc.project_counts(s, p)}  # fmt: skip
 
 
@@ -191,11 +191,11 @@ def add_auth_context(project: Admin, body: AuthContextIn, s: Db, actor: CurrentA
 
 # ---- imports -----------------------------------------------------------------------------
 @router.post("/{project_id}/imports", status_code=201)
-async def upload_import(project: Analyst, s: Db, actor: CurrentActor, kind: Annotated[str, Form()],
+def upload_import(project: Analyst, s: Db, actor: CurrentActor, kind: Annotated[str, Form()],
                         file: Annotated[UploadFile, File()], base_url: Annotated[str | None, Form()] = None) -> dict[str, Any]:  # fmt: skip
     """Upload a specification or proxy capture. It is parsed (never executed) and kept for scans."""
     limit = get_settings().max_import_bytes
-    data = await file.read(limit + 1)
+    data = file.file.read(limit + 1)
     if len(data) > limit:
         raise ValidationFailed(f"file is larger than the {limit} byte import limit")
     r = svc.store_import(s, project, kind, data, file.filename or kind, base_url or None, actor.email)
@@ -317,26 +317,17 @@ def download_report(project: Viewer, artifact_id: str, s: Db, actor: CurrentActo
 def list_endpoints(project: Viewer, s: Db, classification: str | None = None, validation: str | None = None,
                    source: str | None = None, method: str | None = None,
                    search: Annotated[str | None, Query(max_length=200)] = None,
+                   host: str | None = None, api_type: str | None = None, auth: str | None = None,
                    limit: Limit = 100, offset: Offset = 0) -> dict[str, Any]:  # fmt: skip
     total, rows = svc.list_endpoints(s, project, classification=classification, validation=validation, source=source,
-                                     method=method, search=search, limit=limit, offset=offset)  # fmt: skip
+                                     method=method, search=search, host=host, api_type=api_type, auth=auth, limit=limit, offset=offset)  # fmt: skip
     return page(total, [svc.endpoint_dict(e) for e in rows], limit, offset)
 
 
 @router.get("/{project_id}/endpoints/facets")
 def endpoint_facets(project: Viewer, s: Db) -> dict[str, Any]:
     """Counts for the inventory filters."""
-    out: dict[str, Any] = {}
-    for name, col in (("classification", m.Endpoint.source_classification), ("validation", m.Endpoint.validation_state),
-                      ("method", m.Endpoint.method), ("host", m.Endpoint.host)):  # fmt: skip
-        rows = s.execute(select(col, func.count()).where(m.Endpoint.project_id == project.id).group_by(col)).all()
-        out[name] = {str(k): int(v) for k, v in rows}
-    sources: dict[str, int] = {}
-    for (srcs,) in s.execute(select(m.Endpoint.sources).where(m.Endpoint.project_id == project.id)):
-        for src in srcs or []:
-            sources[src] = sources.get(src, 0) + 1
-    out["source"] = dict(sorted(sources.items(), key=lambda kv: -kv[1]))
-    return out
+    return insights.inventory_facets(s, project)
 
 
 @router.get("/{project_id}/endpoints/{endpoint_id}")
@@ -359,7 +350,48 @@ def endpoint_detail(project: Viewer, endpoint_id: str, s: Db) -> dict[str, Any]:
                             for r in s.scalars(select(m.RequestSchema).where(m.RequestSchema.endpoint_id == e.id))]  # fmt: skip
     d["response_schemas"] = [{"status": r.status_code, "content_type": r.content_type, "source": r.source, "schema": r.schema}
                              for r in s.scalars(select(m.ResponseSchema).where(m.ResponseSchema.endpoint_id == e.id))]  # fmt: skip
+    d["history"] = insights.endpoint_history(s, e)
+    d["related"] = insights.related(s, project, e)
+    d["auth_class_description"] = insights.AUTH_CLASSES[d["auth_class"]]
     return d
+
+
+# ---- analysis of the stored inventory (sends nothing) --------------------------------------
+@router.get("/{project_id}/insights/structure")
+def structure(project: Viewer, s: Db) -> dict[str, Any]:
+    """Endpoints grouped by host and resource, with identifiers several resources share."""
+    return insights.structure(s, project)
+
+
+@router.get("/{project_id}/insights/auth")
+def auth_insight(project: Viewer, s: Db) -> dict[str, Any]:
+    return insights.auth_summary(s, project)
+
+
+@router.get("/{project_id}/insights/owasp")
+def owasp_insight(project: Viewer, s: Db) -> dict[str, Any]:
+    """OWASP API Top 10 reference map. Not a test result."""
+    return insights.owasp_matrix(s, project)
+
+
+@router.get("/{project_id}/insights/timeline")
+def timeline(project: Viewer, s: Db, limit: Annotated[int, Query(ge=1, le=100)] = 30) -> list[dict[str, Any]]:
+    return insights.timeline(s, project, limit)
+
+
+@router.get("/{project_id}/insights/compare")
+def compare(project: Viewer, s: Db, base: str, other: str) -> dict[str, Any]:
+    """What one scan observed that another did not. Both must belong to this project."""
+    return insights.compare_scans(s, project, scan_in_project(s, project, base), scan_in_project(s, project, other))
+
+
+@router.get("/{project_id}/insights/drift")
+def drift(project: Viewer, s: Db, import_id: str) -> dict[str, Any]:
+    """Compare the inventory with an imported OpenAPI document."""
+    art = s.get(m.ScanArtifact, parse_uuid(import_id, "import"))
+    if art is None or art.project_id != project.id:
+        raise NotFound("OpenAPI import not found")
+    return insights.spec_drift(s, project, art)
 
 
 @router.get("/{project_id}/assets")
