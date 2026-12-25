@@ -104,6 +104,8 @@ def make_rule(
         except UrlError as exc:
             raise ValidationFailed(f"invalid URL prefix {pattern!r}: {exc}") from exc
         pattern = n.origin + n.path
+        # The URL names the port. A second list could contradict it, and an exclusion would then never match.
+        ports, any_port = (), False
     return ScopeRule(act, knd, pattern, tuple(sorted(set(ports))), any_port, id, note)
 
 

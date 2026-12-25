@@ -74,7 +74,7 @@ def test_migrations_match_models_and_use_native_types(stack):
         diff = compare_metadata(ctx, Base.metadata)
         assert diff == []  # the migration is exactly the model
         insp = inspect(conn)
-        assert len(insp.get_table_names()) == 35
+        assert len(insp.get_table_names()) == 39
         cols = {c["name"]: str(c["type"]) for c in insp.get_columns("endpoints")}
         assert cols["id"] == "UUID" and cols["sources"] == "JSONB" and "TIMESTAMP" in cols["first_seen"]
         fks = {fk["referred_table"] for fk in insp.get_foreign_keys("endpoint_observations")}
@@ -277,3 +277,46 @@ def test_job_that_cannot_start_is_retried_then_failed_not_lost(stack, monkeypatc
         assert st["status"] == "failed" and "could not start" in st["error"]
         svc.resume_scan(s, svc.get_scan(s, scan_id))  # and it can be picked up again
     assert q.depth() == 1
+
+
+@pytest.mark.postgres
+def test_ai_workspace_and_semantic_search_on_postgres(stack):
+    """JSONB vectors rank the same in process and, where the extension exists, inside pgvector."""
+    from apisec.ai import analyst
+    from apisec.ai import service as ai
+    from apisec.application import insights
+    from apisec.application import services as svc
+    from apisec.infrastructure.db import models as m
+    from apisec.intelligence import semantic
+    from apisec.intelligence import service as research
+
+    with stack.session_scope() as s:
+        p = svc.create_project(s, "Lab", "lab")
+        ids = []
+        for i, vector in enumerate(([1.0, 0.0, 0.0], [0.9, 0.1, 0.0], [0.0, 1.0, 0.0])):
+            k = m.VulnerabilityKnowledge(dedup_key=f"K{i}", title=f"entry {i}", cve_ids=[], ghsa_ids=[], cwe_ids=["CWE-20" if i else "CWE-200"],
+                                         owasp=["API1:2023"], technologies=[], affected_versions=[], search_text=f"entry {i} cwe-20{'' if i else '0'}")  # fmt: skip
+            s.add(k)
+            s.flush()
+            s.add(m.KnowledgeEmbedding(knowledge_id=k.id, model="p/m", dimensions=3, vector=vector))
+            ids.append(k.id)
+        s.flush()
+        assert research.search(s, cwe="CWE-20")[0] == 2
+        assert research.overview(s)["total"] == 3 and insights.owasp_matrix(s, p)["categories"][0]["research_entries"] == 3
+        plain = semantic.nearest(s, "p/m", [1.0, 0.05, 0.0], 3)
+        assert [k for k, _ in plain] == ids and semantic.has_pgvector(s) is False
+        if s.scalar(text("SELECT 1 FROM pg_available_extensions WHERE name = 'vector'")):
+            s.execute(text("CREATE EXTENSION vector"))
+            assert semantic.has_pgvector(s) is True
+            ranked = semantic.nearest(s, "p/m", [1.0, 0.05, 0.0], 3)
+            assert [k for k, _ in ranked] == ids and all(abs(a - b) < 1e-5 for (_, a), (_, b) in zip(plain, ranked, strict=True))
+        ai.set_provider(s, "t", "local", kind="ollama", model="m")
+        assert ai.providers_overview(s)[0]["last_check"] is None and ai.usage(s)["daily"] == []
+        conv = m.AIConversation(project_id=p.id, created_by="a@lab.test", title="t")
+        s.add(conv)
+        s.flush()
+        s.add(m.AIMessage(conversation_id=conv.id, position=1, role="user", content="q"))
+        s.flush()
+        analyst.delete_conversation(s, p, "a@lab.test", str(conv.id))
+        s.flush()
+        assert s.scalar(select(m.AIMessage)) is None

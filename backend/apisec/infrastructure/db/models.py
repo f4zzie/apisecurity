@@ -495,7 +495,7 @@ class KnowledgeEmbedding(IdMixin, Base):
 class AIProvider(IdMixin, Base):
     __tablename__ = "ai_providers"
     key: Mapped[str] = mapped_column(String(100), unique=True)
-    kind: Mapped[str] = mapped_column(String(30))  # anthropic | openai_compatible | openrouter | ollama | lmstudio
+    kind: Mapped[str] = mapped_column(String(30))  # see apisec.ai.providers.PROVIDER_KINDS
     base_url: Mapped[str] = mapped_column(String(2048), default="")
     model: Mapped[str] = mapped_column(String(200), default="")
     secret_ref: Mapped[str] = mapped_column(String(300), default="")
@@ -541,3 +541,53 @@ class AIReview(IdMixin, Base):
     validation_errors: Mapped[list[str]] = mapped_column(default=list)
     status: Mapped[str] = mapped_column(String(20), default="suggestion")  # suggestion | accepted | rejected
     reviewed_by: Mapped[str] = mapped_column(String(320), default="")
+
+
+class AIProviderCheck(IdMixin, Base):
+    """One connectivity test of a provider. Keyed by name so history outlives a deleted provider."""
+
+    __tablename__ = "ai_provider_checks"
+    provider: Mapped[str] = mapped_column(String(100), index=True)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    actor: Mapped[str] = mapped_column(String(320), default="")
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    model_listed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    error: Mapped[str] = mapped_column(Text, default="")
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AIModelCapability(IdMixin, Base):
+    """What a provider's API reported about one of its models. Null: it did not say."""
+
+    __tablename__ = "ai_model_capabilities"
+    __table_args__ = (UniqueConstraint("provider", "model"),)
+    provider: Mapped[str] = mapped_column(String(100))
+    model: Mapped[str] = mapped_column(String(200))
+    context_window: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    structured_output: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    checked_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class AIConversation(IdMixin, Base):
+    """An analyst conversation. Belongs to one project and is visible to its creator only."""
+
+    __tablename__ = "ai_conversations"
+    project_id: Mapped[UUID] = fk("projects.id")
+    created_by: Mapped[str] = mapped_column(String(320), index=True)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class AIMessage(IdMixin, Base):
+    __tablename__ = "ai_messages"
+    __table_args__ = (UniqueConstraint("conversation_id", "position"),)
+    conversation_id: Mapped[UUID] = fk("ai_conversations.id")
+    position: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String(20))  # user | assistant
+    status: Mapped[str] = mapped_column(String(20), default="ok")  # ok | failed
+    content: Mapped[str] = mapped_column(Text, default="")  # redacted
+    output: Mapped[dict[str, Any]] = mapped_column(default=dict)  # validated structured answer
+    provider: Mapped[str] = mapped_column(String(100), default="")
+    model: Mapped[str] = mapped_column(String(200), default="")
+    detail: Mapped[dict[str, Any]] = mapped_column(default=dict)  # attempts, cited records, what was sent

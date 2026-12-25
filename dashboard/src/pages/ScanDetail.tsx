@@ -1,19 +1,25 @@
 import { useState } from "react";
-import { useOutletContext, useParams } from "react-router-dom";
-import { api, type Scan } from "../api";
+import { Link, useOutletContext, useParams } from "react-router-dom";
+import { api, ApiError, type Scan } from "../api";
 import { can, type ProjectContext } from "../App";
-import { Async, Bars, Card, Empty, ErrorNote, Pill, Stat, fmtBytes, fmtTime, useAction, useLoad } from "../ui";
+import { Async, Bars, Card, Empty, ErrorNote, PageHead, Pill, Stat, Table, fmtBytes, fmtTime, useAction, useLoad } from "../ui";
 
 const ACTIVE = ["planned", "queued", "running", "cancelling"];
+const MOVING = ["queued", "running", "cancelling"];
 
 export function ScanDetail() {
   const { project, meta } = useOutletContext<ProjectContext>();
   const { scanId = "" } = useParams();
   const [live, setLive] = useState(true);
   const scan = useLoad(async () => {
-    const s = await api.scan(project.id, scanId);
-    setLive(ACTIVE.includes(s.status));
-    return s;
+    try {
+      const s = await api.scan(project.id, scanId);
+      setLive(MOVING.includes(s.status));
+      return s;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) setLive(false);
+      throw e;
+    }
   }, [project.id, scanId], live ? 1500 : 0);
   const reports = useLoad(() => api.reports(project.id, scanId), [project.id, scanId]);
   const action = useAction();
@@ -35,26 +41,23 @@ export function ScanDetail() {
 
   return (
     <div className="page">
+      <Link to=".." relative="path" className="crumb">Back to scans</Link>
       <Async state={scan}>
         {(s: Scan) => {
           const cov = s.coverage;
           const budget = cov.request_budget;
           return (
             <>
-              <div className="page-head">
-                <h1>Scan <Pill value={s.status} /></h1>
-                <div className="actions">
+              <PageHead name={`${s.profile} scan`} title={<>{s.profile[0].toUpperCase() + s.profile.slice(1)} scan <Pill value={s.status} /></>} lead={`${fmtTime(s.started_at ?? s.created_at)}${s.requested_by && `, requested by ${s.requested_by}`}`}>
                   {analyst && s.status === "planned" && <button className="btn primary" onClick={() => act("start")} disabled={action.pending}>Start</button>}
                   {analyst && ["queued", "running"].includes(s.status) && <button className="btn danger" onClick={() => act("cancel")} disabled={action.pending}>Cancel scan</button>}
                   {analyst && s.status === "failed" && <button className="btn" onClick={() => act("resume")} disabled={action.pending}>Resume</button>}
-                </div>
-              </div>
+              </PageHead>
               <ErrorNote error={action.error} />
               {s.status === "cancelling" && <div className="state warn" role="status">Cancellation requested. In-flight requests are being stopped.</div>}
               {s.status === "cancelled" && <div className="state">This scan was cancelled. Results up to that point are kept.</div>}
               {s.error && <div className="state error" role="alert"><strong>Scan failed.</strong> {s.error}</div>}
               <div className="stats">
-                <Stat label="Profile" value={s.profile} />
                 <Stat label="Endpoints" value={cov.endpoints_total ?? "—"} />
                 <Stat label="Validated" value={cov.endpoints_validated ?? "—"} hint="confirmed to exist" />
                 <Stat label="Requests" value={budget ? `${budget.used} / ${budget.limit}` : "—"} hint="used of budget" />
@@ -89,18 +92,18 @@ export function ScanDetail() {
 
               <Card title="Adapters">
                 {s.adapters.length === 0 ? <Empty title="No adapter has run yet" /> : (
-                  <table><thead><tr><th>Adapter</th><th>Stage</th><th>Status</th><th>Version</th><th>Events</th><th>Time</th><th>Detail</th></tr></thead>
+                  <Table className={s.adapters.some((a) => a.error) ? "wide" : undefined}><thead><tr><th>Adapter</th><th>Stage</th><th>Status</th><th>Version</th><th className="nums">Events</th><th className="nums">Time</th>{s.adapters.some((a) => a.error) && <th>Detail</th>}</tr></thead>
                     <tbody>{s.adapters.map((a, i) => (
-                      <tr key={i}><td>{a.adapter}</td><td>{a.stage.replace(/_/g, " ")}</td><td><Pill value={a.status} /></td><td>{a.version || "—"}</td><td>{a.events}</td><td>{(a.duration_ms / 1000).toFixed(1)} s</td><td className="wrap">{a.error}</td></tr>
-                    ))}</tbody></table>
+                      <tr key={i}><td>{a.adapter}</td><td>{a.stage.replace(/_/g, " ")}</td><td><Pill value={a.status} /></td><td className="wrap">{a.version || "—"}</td><td className="nums">{a.events}</td><td className="nums">{(a.duration_ms / 1000).toFixed(1)}&nbsp;s</td>{s.adapters.some((x) => x.error) && <td className="wrap">{a.error}</td>}</tr>
+                    ))}</tbody></Table>
                 )}
               </Card>
 
               <Card title="Reports" actions={analyst && !ACTIVE.includes(s.status) ? meta.report_formats.map((f) => <button key={f} className="btn small" onClick={() => makeReport(f)} disabled={action.pending}>Generate {f.toUpperCase()}</button>) : null}>
                 <Async state={reports}>
                   {(list) => list.length === 0 ? <Empty title="No reports generated">{ACTIVE.includes(s.status) ? "Reports can be generated when the scan has finished." : "Choose a format above."}</Empty> : (
-                    <table><thead><tr><th>Format</th><th>Created</th><th>Size</th><th>SHA-256</th><th /></tr></thead>
-                      <tbody>{list.map((r) => <tr key={r.id}><td>{r.format.toUpperCase()}</td><td>{fmtTime(r.created_at)}</td><td>{fmtBytes(r.size)}</td><td><code>{r.sha256.slice(0, 16)}…</code></td><td className="right"><button className="btn small" onClick={() => download(r.id, r.name)}>Download</button></td></tr>)}</tbody></table>
+                    <Table><thead><tr><th>Format</th><th>Created</th><th>Size</th><th>SHA-256</th><th /></tr></thead>
+                      <tbody>{list.map((r) => <tr key={r.id}><td>{r.format.toUpperCase()}</td><td>{fmtTime(r.created_at)}</td><td>{fmtBytes(r.size)}</td><td><code>{r.sha256.slice(0, 16)}…</code></td><td className="right"><button className="btn small" onClick={() => download(r.id, r.name)}>Download</button></td></tr>)}</tbody></Table>
                   )}
                 </Async>
                 <p className="muted small">Every report states that no security testing was performed and lists reconnaissance results only.</p>

@@ -1,8 +1,16 @@
 import { type FormEvent, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { api, type Preview } from "../api";
+import { api, type Preview, type ScopeRule } from "../api";
 import { can, type ProjectContext } from "../App";
-import { Async, Card, Empty, ErrorNote, Pill, useAction, useLoad } from "../ui";
+import { Async, Card, Empty, ErrorNote, PageHead, Pill, Table, useAction, useLoad } from "../ui";
+
+/** What the scope engine does with a rule's ports: a URL prefix carries its own, and an exclusion without ports covers all of them. */
+function ports(r: ScopeRule) {
+  if (r.any_port) return "any";
+  if (r.ports.length) return r.ports.join(", ");
+  if (r.kind === "url_prefix") return "as in the URL";
+  return r.action === "exclude" ? "any" : "80, 443";
+}
 
 export function ScopePage() {
   const { project, reloadProject } = useOutletContext<ProjectContext>();
@@ -23,7 +31,7 @@ export function ScopePage() {
   };
   const addRule = async (e: FormEvent) => {
     e.preventDefault();
-    const ports = rule.ports.split(",").map((p) => Number(p.trim())).filter((n) => Number.isInteger(n) && n > 0);
+    const ports = rule.kind === "url_prefix" ? [] : rule.ports.split(",").map((p) => Number(p.trim())).filter((n) => Number.isInteger(n) && n > 0);
     if (await action.run(() => api.addRule(project.id, { action: rule.action, kind: rule.kind, pattern: rule.pattern, ports, any_port: false }))) {
       setRule({ ...rule, pattern: "", ports: "" }); refresh();
     }
@@ -35,13 +43,14 @@ export function ScopePage() {
 
   return (
     <div className="page">
+      <PageHead title="Targets and scope" lead="The single authority on what may be contacted. Every request, including redirects, is checked against it." />
       <ErrorNote error={action.error} />
       <Card title="Targets">
         <Async state={targets}>
           {(list) => list.length === 0 ? <Empty title="No targets">Add the base URL of the API you are authorised to assess.</Empty> : (
-            <table><thead><tr><th>Base URL</th><th /></tr></thead><tbody>
+            <Table><thead><tr><th>Base URL</th><th /></tr></thead><tbody>
               {list.map((t) => <tr key={t.id}><td><code>{t.base_url}</code></td><td className="right">{admin && <button className="btn small danger" onClick={async () => { if (await action.run(() => api.deleteTarget(project.id, t.id))) refresh(); }}>Remove</button>}</td></tr>)}
-            </tbody></table>
+            </tbody></Table>
           )}
         </Async>
         {admin && (
@@ -56,13 +65,13 @@ export function ScopePage() {
         <p className="muted">Nothing outside the include rules is ever contacted. Exclusions always win. Loopback, private, link-local and cloud-metadata addresses are blocked unless a private range is explicitly permitted below.</p>
         <Async state={scope}>
           {(s) => s.rules.length === 0 ? <Empty title="No scope defined">Without an include rule every request is refused.</Empty> : (
-            <table><thead><tr><th>Action</th><th>Kind</th><th>Pattern</th><th>Ports</th><th /></tr></thead><tbody>
+            <Table><thead><tr><th>Action</th><th>Kind</th><th>Pattern</th><th>Ports</th><th /></tr></thead><tbody>
               {s.rules.map((r) => (
                 <tr key={r.id}><td><Pill value={r.action} tone={r.action === "include" ? "ok" : "bad"} /></td><td>{r.kind}</td><td><code>{r.pattern}</code></td>
-                  <td>{r.any_port ? "any" : r.ports.length ? r.ports.join(", ") : "80, 443"}</td>
+                  <td>{ports(r)}</td>
                   <td className="right">{admin && <button className="btn small danger" onClick={async () => { if (await action.run(() => api.deleteRule(project.id, r.id))) refresh(); }}>Remove</button>}</td></tr>
               ))}
-            </tbody></table>
+            </tbody></Table>
           )}
         </Async>
         {admin && (
@@ -71,8 +80,8 @@ export function ScopePage() {
             <select value={rule.kind} onChange={(e) => setRule({ ...rule, kind: e.target.value })} aria-label="Kind">
               <option value="domain">domain</option><option value="wildcard">wildcard (*.example.com)</option><option value="cidr">CIDR</option><option value="url_prefix">URL prefix</option>
             </select>
-            <input required placeholder="api.example.com" value={rule.pattern} onChange={(e) => setRule({ ...rule, pattern: e.target.value })} aria-label="Pattern" />
-            <input placeholder="ports, e.g. 8443" value={rule.ports} onChange={(e) => setRule({ ...rule, ports: e.target.value })} aria-label="Ports" className="narrow" />
+            <input required placeholder={rule.kind === "url_prefix" ? "https://api.example.com/v1" : rule.kind === "cidr" ? "203.0.113.0/24" : rule.kind === "wildcard" ? "*.example.com" : "api.example.com"} value={rule.pattern} onChange={(e) => setRule({ ...rule, pattern: e.target.value })} aria-label="Pattern" />
+            {rule.kind !== "url_prefix" && <input placeholder="ports, e.g. 8443" value={rule.ports} onChange={(e) => setRule({ ...rule, ports: e.target.value })} aria-label="Ports" className="narrow" />}
             <button className="btn" disabled={action.pending}>Add rule</button>
           </form>
         )}
@@ -97,9 +106,9 @@ export function ScopePage() {
             <p>{preview.ready ? <Pill value="ready to scan" tone="ok" /> : <Pill value="not ready" tone="warn" />}{" "}
               {!preview.authorization_acknowledged && <span>Authorisation has not been recorded. </span>}
               <span className="muted">Always blocked: {preview.always_blocked}.</span></p>
-            <table><thead><tr><th>URL</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
+            <Table><thead><tr><th>URL</th><th>Decision</th><th>Reason</th></tr></thead><tbody>
               {preview.targets.map((t, i) => <tr key={i}><td><code>{t.url}</code></td><td><Pill value={t.allowed ? "allowed" : "blocked"} tone={t.allowed ? "ok" : "bad"} /></td><td>{t.reason.replace(/_/g, " ")} {!t.allowed && t.detail}</td></tr>)}
-            </tbody></table>
+            </tbody></Table>
           </>
         )}
       </Card>

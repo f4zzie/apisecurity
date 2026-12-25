@@ -16,3 +16,12 @@ paths = ['''tests/unit/test_redaction_findings\.py$''']
 description = "False positive: a variable named key passed to the request broker"
 regexTarget = "line"
 regexes = ['''ctx\.broker\.get\(key, purpose=''']
+
+[[allowlists]]
+description = "Fake credentials in the AI and research tests: these exact values. No paths: listing one skips the whole file"
+regexes = [
+  '''^gsk_abcDEF123$''',
+  '''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxIn0\.c2lnbmF0dXJl-xyz$''',
+  '''^abcdef0123456789abcdef$''',
+  '''^abcd1234efgh$''',
+]

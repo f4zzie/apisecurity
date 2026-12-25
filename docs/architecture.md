@@ -32,11 +32,13 @@ for one are reserved (see [future-security-testing.md](future-security-testing.m
 | Path | Responsibility | May import |
 | --- | --- | --- |
 | `backend/apisec/domain` | Pure rules: scope policy, URL normalisation, path templates, confidence, redaction, coverage maths, finding lifecycle functions | standard library only |
-| `backend/apisec/application` | Use cases (`services.py`) and users/roles (`access.py`) | domain, infrastructure |
+| `backend/apisec/application` | Use cases (`services.py`), read-only inventory analysis (`insights.py`) and users/roles (`access.py`) | domain, infrastructure |
 | `backend/apisec/engine` | Scan orchestrator, endpoint pipeline, validator, evidence recorder, worker, scheduler | domain, infrastructure, recon |
 | `backend/apisec/recon` | Adapter contract, hardened process runner, tool adapters, native adapters, importers | domain, infrastructure |
 | `backend/apisec/integrations` | Adapter registry, excluded-tool guard, tool pins, deferred adapters | recon |
 | `backend/apisec/infrastructure` | Database, queue, object store, crypto, logging/metrics, network egress | domain |
+| `backend/apisec/intelligence` | Research library: source connectors, import, search, search by meaning | domain, infrastructure, ai |
+| `backend/apisec/ai` | AI providers, task router, analyst. Reads stored records; never contacts a target | application, domain, infrastructure, intelligence |
 | `backend/apisec/reporting` | Report document builder and renderers | application |
 | `backend/apisec/testing` | **Contracts only** for a future testing module | pydantic |
 | `apps/api`, `apps/cli` | Transports. No business logic. | application |
@@ -99,6 +101,9 @@ governs three egress paths:
 
 External tools additionally run in an empty network namespace whose only exit is a relay to the
 scope proxy (see [threat-model.md](threat-model.md)).
+
+Calls to AI providers are separate: they do not use the broker or a project's scope and have their own
+address check (see [research-and-ai.md](research-and-ai.md#controls)).
 
 ## Contracts
 

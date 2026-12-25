@@ -14,7 +14,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
   return (
     <div className="login">
       <form className="card login-card" onSubmit={submit}>
-        <div className="brand">APIsec<span>reconnaissance</span></div>
+        <h1 className="brand">APIsec</h1>
         <p className="muted">Sign in to manage projects, scope and reconnaissance scans.</p>
         <label>E-mail<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>

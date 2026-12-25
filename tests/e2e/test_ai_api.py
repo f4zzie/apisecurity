@@ -22,6 +22,7 @@ def test_ai_api_rbac_opt_out_and_review(api, db, monkeypatch):  # noqa: F811
     assert [t["name"] for t in api.get("/api/v1/ai/tasks", headers=alice).json() if t["status"] == "available"] == [
         "endpoint_analysis",
         "research_extraction",
+        "analyst_chat",
     ]
     # configuration is administrator-only
     assert api.put("/api/v1/ai/providers/local", json=OLLAMA, headers=alice).status_code == 403
@@ -55,6 +56,8 @@ def test_ai_api_rbac_opt_out_and_review(api, db, monkeypatch):  # noqa: F811
     rid = r["review"]["id"]
     listed = api.get(f"{base}/ai/reviews", headers=viewer).json()
     assert [x["id"] for x in listed["items"]] == [rid] and listed["ai_opt_out"] is False
+    named = {i for g in listed["items"][0]["result"]["groups"] for i in g["endpoint_ids"]}
+    assert named and named <= set(listed["items"][0]["endpoints"])  # a reviewer sees methods and paths, not bare ids
     assert api.post(f"{base}/ai/reviews/{rid}/decision", json={"accept": True}, headers=viewer).status_code == 403
     # another project cannot see or decide this suggestion
     other = api.post("/api/v1/projects", json={"name": "Other", "slug": "other"}, headers=admin).json()["id"]
@@ -99,7 +102,11 @@ def test_research_extraction_api_is_administrator_only(api, db, monkeypatch):  #
 
 
 def test_ai_cli(db, project, monkeypatch):
-    assert [t["name"] for t in cli("ai", "tasks") if t["status"] == "available"] == ["endpoint_analysis", "research_extraction"]
+    assert [t["name"] for t in cli("ai", "tasks") if t["status"] == "available"] == [
+        "endpoint_analysis",
+        "research_extraction",
+        "analyst_chat",
+    ]
     cli("ai", "provider-set", "claude", "--kind", "anthropic", code=2)  # needs --key-env
     cli("ai", "provider-set", "local", "--kind", "ollama", "--model", "llama3", "--price-in", "0.5", code=2)  # one price alone is refused
     cli("ai", "provider-set", "local", "--kind", "ollama", "--model", "llama3", "--price-in", "0.5", "--price-out", "0")
@@ -118,3 +125,35 @@ def test_ai_cli(db, project, monkeypatch):
     assert json.dumps(cli("ai", "usage")["totals"]).count('"calls"') == 2
     cli("ai", "provider-remove", "local")
     cli("ai", "provider-remove", "local", code=3)
+
+
+def test_malformed_provider_addresses_are_an_input_error(api, db):  # noqa: F811
+    admin = login(api)
+    for url in ("https://x.test:99999/v1", "https://x.test:port/v1", "https://a..b/v1", "https://[::1/v1", "https://[nope]/v1", "https://x y/v1",
+                "https://" + "a" * 64 + ".test/v1", "http://[::ffff:169.254.169.254]/v1", "https://[64:ff9b::a9fe:a9fe]/v1"):  # fmt: skip
+        for method, path, body in (("put", "/ai/providers/p", {"model": "m"}), ("post", "/ai/provider-models", {})):
+            for key in ({}, {"key_env": "K"}):
+                r = getattr(api, method)(
+                    f"/api/v1{path}", json={"kind": "openai_compatible", "base_url": url, **key, **body}, headers=admin
+                )
+                assert r.status_code == 422, (url, r.text)
+    assert api.get("/api/v1/ai/providers", headers=admin).json() == []
+
+
+def test_export_upload_is_bounded_and_refused_whole(api, db, monkeypatch):  # noqa: F811
+    from apisec.config import settings as settings_mod
+
+    admin = login(api)
+
+    def upload(data):
+        return api.post(
+            "/api/v1/research/import", files={"file": ("r.json", data)}, data={"acknowledge_authorization": "true"}, headers=admin
+        )
+
+    r = upload(json.dumps([{"nothing": 1}, *({"id": i, "title": "t"} for i in range(1, 5002))]))
+    assert r.status_code == 422 and "5000 reports" in r.text
+    assert upload(b"[" * 100_000).status_code == 422 and upload(b"\xff\xfe").status_code == 422
+    monkeypatch.setenv("APISEC_MAX_IMPORT_BYTES", "100")
+    settings_mod.reset_settings_cache()
+    assert upload(b" " * 101).status_code == 422
+    assert api.get("/api/v1/research/knowledge", headers=admin).json()["total"] == 0
