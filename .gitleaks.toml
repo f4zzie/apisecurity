@@ -25,3 +25,8 @@ regexes = [
   '''^abcdef0123456789abcdef$''',
   '''^abcd1234efgh$''',
 ]
+
+[[allowlists]]
+description = "False positive: the dump file name in the PostgreSQL upgrade steps of docs/deployment.md"
+regexTarget = "line"
+regexes = ['''pg_dump -U apisec -d apisec -Fc > apisec-pg17\.dump$''']

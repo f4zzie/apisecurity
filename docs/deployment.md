@@ -38,7 +38,7 @@ docker compose -f deployments/compose/docker-compose.yml --env-file deployments/
 
 | Service | Image | Network | Notes |
 | --- | --- | --- | --- |
-| `postgres` | `postgres:17-alpine` | backend | volume `pgdata` |
+| `postgres` | `postgres:19-alpine` | backend | volume `pgdata`, mounted at `/var/lib/postgresql` |
 | `redis` | `redis:8-alpine` | backend | password, append-only file, volume `redisdata` |
 | `objectstore` | `chrislusf/seaweedfs:4.59` | backend | S3 gateway with credentials, volume `objectdata` |
 | `migrate` | `apisec` | backend | runs `apisec admin migrate` once, must exit 0 |
@@ -85,6 +85,33 @@ values). These variables cannot be used for a project's test identity.
   `APISEC_SECRET_KEY` separately. Without the key, stored credentials cannot be read.
 - **External tools are not in the image.** Build a derived image if you want them; inside a
   container they are not network-isolated (see the threat model).
+
+## Upgrading PostgreSQL
+
+PostgreSQL cannot read the data files of an older major version. A `pgdata` volume created
+with `postgres:17-alpine` makes the new `postgres:19-alpine` container stop at start with a
+message about the data directory; the old data is not changed. Move the data with a dump and
+a restore, from `deployments/compose/`:
+
+```bash
+# 1. Still on the old version: stop everything but the database and dump it.
+docker compose --env-file .env stop api gateway worker scheduler
+docker compose --env-file .env exec -T postgres pg_dump -U apisec -d apisec -Fc > apisec-pg17.dump
+docker compose --env-file .env down
+
+# 2. Keep a copy of the old volume, then remove it.
+docker volume create apisec_pgdata_pg17
+docker run --rm -v apisec_pgdata:/from -v apisec_pgdata_pg17:/to alpine cp -a /from/. /to/
+docker volume rm apisec_pgdata
+
+# 3. Update to the new version, start only the database and restore.
+git pull
+docker compose --env-file .env up -d postgres
+docker compose --env-file .env exec -T postgres pg_restore -U apisec -d apisec --no-owner < apisec-pg17.dump
+docker compose --env-file .env up -d --build
+```
+
+When everything works, `docker volume rm apisec_pgdata_pg17` removes the old copy.
 
 ## Database migrations
 

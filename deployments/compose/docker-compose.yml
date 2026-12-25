@@ -38,13 +38,15 @@ x-app: &app
 
 services:
   postgres:
-    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     restart: unless-stopped
     environment:
       POSTGRES_USER: apisec
       POSTGRES_DB: apisec
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-    volumes: ["pgdata:/var/lib/postgresql/data"]
+    # PostgreSQL 18+ images keep their data in /var/lib/postgresql/<major>/docker; mount the parent.
+    # A volume holding older data makes the container stop: see "Upgrading PostgreSQL" in docs/deployment.md.
+    volumes: ["pgdata:/var/lib/postgresql"]
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U apisec -d apisec"]
