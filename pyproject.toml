@@ -49,7 +49,7 @@ apisec-worker = "apisec.engine.worker:main"
 apisec-scheduler = "apisec.engine.scheduler:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-pyyaml", "fakeredis>=2.24"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-pyyaml", "fakeredis>=2.42.0"]
 
 [build-system]
 requires = ["hatchling"]
